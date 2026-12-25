@@ -40,6 +40,16 @@ Raise `?v=` in `index.html`, `app.js` and `certificate.js` when shipped files ch
 - Scores use first attempts only. Certainty marks (+1/0, +2/−2, +3/−6) are a tested scheme: do not tune one number alone
 - Student data stays in the browser. No analytics or third-party requests
 
+## Interface rules
+
+- Every screen has one main button, and it is the next useful step. Other actions are `quiet` buttons or links
+- The home screen shows where the player is and what comes next. Show the opening result once, then keep it in the report
+- Say things once. Put reference material (field guide, opening result, hand-in form outside a class) in a closed `details`
+- In a case, the question itself is the last paragraph of `text`, after a blank line, and is shown in bold
+- No bars for one player's bias counts: "1 of 1" as a full bar overstates it. Class totals may use bars
+- The header stays on one line and nothing scrolls sideways at 320px. Tap targets are at least 44px high
+- Check both themes, and that headings go down one level at a time
+
 ## Certificates
 
 - They record completion only. Do not add a score cutoff: it would pay players to look answers up and misstate how sure they are

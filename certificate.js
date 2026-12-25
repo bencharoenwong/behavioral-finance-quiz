@@ -1,5 +1,5 @@
 // Draws certificates as images. Words and layout only: engine.js decides who has earned one.
-import { makeMarket, MARKET } from './engine.js?v=3';
+import { makeMarket, MARKET } from './engine.js?v=4';
 
 export const SHAPES = {
     post: { label: 'Post or feature', hint: '1200 × 627', w: 1200, h: 627 },

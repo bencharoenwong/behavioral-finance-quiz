@@ -60,7 +60,7 @@ async function play(page, tag, answerIndex) {
     await page.goto(url + '#review');
     const tries = {};
     while (await page.locator('.option').count()) {   // try each option in turn until every case is cleared
-        const text = await page.locator('.case').textContent(); tries[text] = (tries[text] ?? -1) + 1; assert.ok(tries[text] < 4);
+        const text = await page.locator('.case').first().textContent(); tries[text] = (tries[text] ?? -1) + 1; assert.ok(tries[text] < 4);
         await page.locator('.option').nth(tries[text]).click(); await page.click('#check'); await page.getByRole('button', { name: 'Next', exact: true }).click();
     }
     await page.getByText('No missed cases left').waitFor();

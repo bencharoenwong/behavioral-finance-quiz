@@ -141,3 +141,6 @@ test('damaged codes are reported, and handing in twice counts once', () => {
     const r = E.decodeResults(questions, [one, two, one.replace('BFQ2.W', 'BFQ2.X'), 'BFQ2.nonsense'].join('\n'));
     assert.equal(r.students.length, 1); assert.equal(r.students[0].answers[questions[0].id].option, 'b'); assert.equal(r.bad.length, 2);
 });
+test('every case ends with its question, which the page shows in bold', () => {
+    for (const q of questions) { const parts = q.text.split('\n\n'); assert.ok(parts.length > 1 && parts.at(-1).length <= 110, q.id); }
+});

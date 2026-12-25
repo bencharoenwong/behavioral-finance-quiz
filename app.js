@@ -1,5 +1,5 @@
-import * as E from './engine.js?v=3';
-import * as C from './certificate.js?v=3';
+import * as E from './engine.js?v=4';
+import * as C from './certificate.js?v=4';
 
 const PUBLIC_URL = 'https://bencharoenwong.github.io/behavioral-finance-quiz/';
 const KEY = 'bfq2';
@@ -40,40 +40,53 @@ const HEROES = {
 };
 const oddsRow = (n, loss) => `<span class="odds ${loss ? 'loss' : ''}" aria-hidden="true">${Array.from({ length: 10 }, (_, i) => `<i class="${i < n ? '' : 'no'}"></i>`).join('')}</span>`;
 function hero() {
+    if (Object.keys(state.answers).length || state.submitted.A || state.desk) return progressHero();
     const { gain, loss, skipped } = state.instinct;
     if (!skipped && (!gain || !loss)) {
         const s = gain ? HEROES.loss : HEROES.gain, isLoss = s.key === 'loss';
         const card = (id, title, note, n) => `<button class="gamble" data-do="instinct" data-side="${s.key}" data-pick="${id}"><b>${title}</b>${oddsRow(n, isLoss)}<span>${note}</span></button>`;
         return `<h1>${s.h}</h1>
-          <p>${gain ? 'Same amounts, but now they are losses. Go with your first instinct.' : 'Two quick choices to start. There is no score, so go with your first instinct.'}</p>
+          <p>${gain ? 'Same amounts, but now they are losses. Go with your first instinct.' : 'This is a free game that trains you to spot the biases that cost investors money. It starts with two choices. There is no score, so go with your first instinct.'}</p>
           <div class="gambles">
             ${card('sure', `${isLoss ? 'Lose' : 'Win'} $3,000`, 'For certain.', 10)}
             ${card('gamble', `80% chance to ${s.word} $4,000`, `And a 20% chance to ${s.word} nothing.`, 8)}
           </div>
           <p><button class="btn quiet" data-do="skip-instinct">Skip this</button></p>`;
     }
-    const cta = nextStep();
-    const go = `<p class="row"><a class="btn" href="#${cta.id}">${Object.keys(state.answers).length || state.submitted.A ? 'Continue' : 'Start training'}: ${esc(cta.title)}</a></p>`;
-    if (skipped) return `<h1>Practise the decisions that cost investors money</h1><p>Short cases, a simulated market and honest feedback on how sure you should be. By the end you will have practised spotting the biases that most often trip investors.</p>${go}`;
+    const go = `<p class="row"><a class="btn" href="#before">Start training: Range test</a></p>`;
+    if (skipped) return `<h1>Practise the decisions that cost investors money</h1><p>Short cases, a simulated market and honest feedback on how sure you should be.</p>${go}`;
+    const [title, body] = opening();
+    return `<h1>${title}</h1>${body}${go}`;
+}
+// Once training is under way, the first screen is where you are and what comes next.
+function progressHero() {
+    const list = steps(), done = list.filter(s => s.done).length, next = nextStep(), left = E.remaining(questions, myResult());
+    const button = (id, text, quiet) => `<a class="btn ${quiet ? 'quiet' : ''}" href="#${id}">${esc(text)}</a>`;
+    if (left.done) return `<h1>You have finished the training</h1><p class="row">${button('certificate', 'Get your certificate')}${button('report', 'See your report', true)}</p>`;
+    if (done === list.length) return `<h1>All ${done} parts done</h1><p>Get ${plural(left.missed, 'missed case')} right to earn your certificate. Best left for a day or more, so that you recall the reason and not the answer.</p><p class="row">${button('review', 'Try again: ' + plural(left.missed, 'missed case'))}${button('report', 'See your report', true)}</p>`;
+    return `<h1>${done} of ${list.length} parts done</h1><p class="row">${button(next.id, 'Continue: ' + next.title)}</p>`;
+}
+function opening() {
+    const { gain, loss } = state.instinct;
     const text = {
         'sure gamble': ['You played safe to win and gambled to avoid a loss', 'So did most people in the original study. On average the first gamble was worth $3,200 against $3,000, and the second cost $3,200 against $3,000. Preferring certainty is a reasonable taste. What is striking is that it flips when the same amounts become losses. Psychologists call this the reflection effect, and it is one of several explanations offered for why investors hold on to losing shares.'],
         'gamble gamble': ['You gambled both times', 'The first gamble has the better average: $3,200 against $3,000. The second has the worse one, costing $3,200 against $3,000. Taking a risk to escape a certain loss is very common: 92% did so in the original study.'],
         'sure sure': ['You took the sure thing both times', 'You gave up $200 on average for certainty in the first choice, and saved $200 in the second. That is a steady dislike of risk. In the original study at most 8% chose this way.'],
         'gamble sure': ['You took the better average both times', 'You chose $3,200 on average over $3,000, then a loss of $3,000 over an average loss of $3,200. In the original study at most 8% chose this way. One pair of choices can\'t show whether you always decide like this.']
     }[`${gain} ${loss}`];
-    return `<h1>${text[0]}</h1><p>${text[1]}</p>
+    return [text[0], `<p>${text[1]}</p>
       <div class="vs"><div><strong>80%</strong>took the sure 3,000. You ${gain === 'sure' ? 'did too' : 'did not'}.</div>
       <div><strong>92%</strong>gambled rather than lose 3,000 for sure. You ${loss === 'gamble' ? 'did too' : 'did not'}.</div></div>
-      <p class="small">Kahneman and Tversky (1979): 95 people, imaginary stakes in Israeli pounds, when 3,000 was about a month's family income.</p>${go}`;
+      <p class="small">Kahneman and Tversky (1979): 95 people, imaginary stakes in Israeli pounds, when 3,000 was about a month's family income.</p>`];
 }
 function steps() {
-    const list = [{ id: 'before', title: 'Range test', about: 'Ten market facts. How wide is your 90% sure? About 6 minutes.', done: !!state.submitted.A, state: state.submitted.A && `${E.rangeScore(quiz.rangeTests.A, state.ranges)} of 10 in range` }];
+    const list = [{ id: 'before', title: 'Range test', about: 'Ten market facts. How wide is your 90% sure?', time: 6, done: !!state.submitted.A, state: state.submitted.A && `${E.rangeScore(quiz.rangeTests.A, state.ranges)} of 10 in range` }];
     quiz.modules.forEach((m, i) => {
         const s = E.summarise(m.questions, state.answers);
-        list.push({ id: `round-${i + 1}`, title: m.title, about: `${m.description}. Six cases, about 6 minutes.`, done: s.done === m.questions.length, state: s.done && (s.done < m.questions.length ? `${s.done} of ${m.questions.length} answered` : `${s.right} of ${s.done} right, ${signed(s.points)} points`) });
+        list.push({ id: `round-${i + 1}`, title: m.title, about: `${m.description}.`, time: 6, done: s.done === m.questions.length, state: s.done && (s.done < m.questions.length ? `${s.done} of ${m.questions.length} answered` : `${s.right} of ${s.done} right, ${signed(s.points)} points`) });
     });
-    list.push({ id: 'desk', title: 'Trading desk', about: 'Run a portfolio for 16 quarters and see what your trades reveal. About 8 minutes.', done: !!state.deskResult, state: state.deskResult ? `Finished with ${usd(state.deskResult.value)}` : state.desk && `Quarter ${state.desk.t} of ${E.MARKET.quarters}` });
-    list.push({ id: 'after', title: 'Range test again', about: 'Ten new facts. Are your ranges closer to 90% this time?', done: !!state.submitted.B, state: state.submitted.B && `${E.rangeScore(quiz.rangeTests.B, state.ranges)} of 10 in range` });
+    list.push({ id: 'desk', title: 'Trading desk', about: 'Run a portfolio for 16 quarters and see what your trades reveal.', time: 8, done: !!state.deskResult, state: state.deskResult ? `Finished with ${usd(state.deskResult.value)}` : state.desk && `Quarter ${state.desk.t} of ${E.MARKET.quarters}` });
+    list.push({ id: 'after', title: 'Range test again', about: 'Ten new facts. Are your ranges closer to 90% this time?', time: 6, done: !!state.submitted.B, state: state.submitted.B && `${E.rangeScore(quiz.rangeTests.B, state.ranges)} of 10 in range` });
     return list;
 }
 const nextStep = () => steps().find(s => !s.done) || { id: 'report', title: 'your report' };
@@ -84,22 +97,21 @@ function home(focus) {
     <div class="wrap page">
       ${state.className ? `<p class="note">You are in class <b>${esc(state.className)}</b>. Everyone in it trades the same market.</p>` : ''}
       <h2 ${state.className ? 'style="margin-top:28px"' : ''}>Your training</h2>
-      <p class="soft">About 50 minutes in all. Stop whenever you like: your place is saved in this browser.</p>
-      <ol class="path">${list.map((s, i) => `<li class="${s.done ? 'done' : s.id === next ? 'next' : ''}"><a href="#${s.id}"><span class="mark" aria-hidden="true">${s.done ? '✓' : i + 1}</span><span><b>${esc(s.title)}</b><small>${esc(s.about)}</small></span><span class="state">${s.state || ''}</span></a></li>`).join('')}</ol>
-      ${m ? `<p class="row" style="margin-top:20px"><a class="btn quiet" href="#review">Try again: ${plural(m, 'missed case')}</a><span class="soft small">Best left for a day or more, so that you recall the reason and not the answer.</span></p>` : ''}
-      ${certificateCard()}
+      <p class="soft">About 50 minutes in all. Your place is saved in this browser.${E.remaining(questions, myResult()).done ? '' : ' Finish everything to <a href="#certificate">earn a certificate</a>.'}</p>
+      <ol class="path">${list.map((s, i) => `<li class="${s.done ? 'done' : s.id === next ? 'next' : ''}"><a href="#${s.id}"><span class="mark" aria-hidden="true">${s.done ? '✓' : i + 1}</span><span><b>${esc(s.title)}</b><small>${s.state || `${s.time} min · ${esc(s.about)}`}</small></span></a></li>`).join('')}</ol>
+      ${m && list.some(s => !s.done) ? `<p class="row" style="margin-top:20px"><a class="btn quiet" href="#review">Try again: ${plural(m, 'missed case')}</a><span class="soft small">Best left for a day or more, so that you recall the reason and not the answer.</span></p>` : ''}
     </div>`, focus);
 }
 
 /* ---------- cases ---------- */
 function caseView(q, { heading, progress, review }) {
     const order = E.optionOrder(q), a = shown === q.id ? (review ? { option: pick, certainty: null } : state.answers[q.id]) : null;
-    const letter = i => 'ABCD'[i];
-    const head = `${progress}<h1 style="font-size:26px">${esc(heading)}</h1><p class="case" style="margin-top:14px">${esc(q.text)}</p>`;
+    const letter = i => 'ABCD'[i], stem = q.text.split('\n\n'), ask = stem.length > 1 ? stem.pop() : '';
+    const head = `${progress}<h1 style="font-size:26px">${esc(heading)}</h1><p class="case" style="margin-top:14px">${esc(stem.join('\n\n'))}</p>${ask ? `<p class="case ask">${esc(ask)}</p>` : ''}`;
     if (!a) {
         const sure = review
             ? `<p class="row" style="margin-top:22px"><button class="btn" id="check" data-do="check" ${pick ? '' : 'disabled'}>Check answer</button></p>`
-            : `<div class="sure"><h3 id="sure-h">How sure are you?</h3><div role="group" aria-labelledby="sure-h">${Object.entries(E.CERTAINTY).map(([n, c]) => `<button data-do="answer" data-certainty="${n}" ${pick ? '' : 'disabled'}><b>${c.label}</b><small>${c.hint}</small><small>right ${signed(c.right)}</small><small>wrong ${signed(c.wrong)}</small></button>`).join('')}</div></div>`;
+            : `<div class="sure"><h2 id="sure-h">How sure are you?${pick ? '' : ' <span class="soft" id="sure-hint">Choose an answer first.</span>'}</h2><div role="group" aria-labelledby="sure-h">${Object.entries(E.CERTAINTY).map(([n, c]) => `<button data-do="answer" data-certainty="${n}" ${pick ? '' : 'disabled'}><b>${c.label}</b><small>${c.hint}</small><small>right ${signed(c.right)}</small><small>wrong ${signed(c.wrong)}</small></button>`).join('')}</div></div>`;
         return `<div class="wrap narrow page">${head}<div class="options">${order.map((o, i) => `<button class="option" data-do="pick" data-id="${o.id}" aria-pressed="${pick === o.id}"><span class="key">${letter(i)}</span><span>${esc(o.text)}</span></button>`).join('')}</div>${sure}</div>`;
     }
     const ok = a.option === q.correctAnswer, points = review ? null : E.mark(ok, a.certainty);
@@ -145,13 +157,13 @@ function ranges(set, focus, error) {
         return show(`<div class="wrap narrow page"><h1>${hits} of 10 answers fell inside your ranges</h1>
           <p style="margin-top:14px">${hits >= 9 ? 'That is what well-judged 90% ranges should do. Very wide ranges would do it too, so aim for wide enough but no wider.' : hits >= 7 ? 'Truly 90% sure ranges catch nine on average, and seven or eight is within luck of that. If anything, lean wider.' : 'Truly 90% sure ranges catch nine on average, and would do this badly only about 1 time in 80. So yours were almost certainly too narrow. Psychologists call this overprecision.'}${!first && before !== null ? ` You caught ${before} the first time. The questions differ, so a change of two or three can be luck.` : ''}</p>
           ${hits < 9 ? '<p class="soft small" style="margin-top:10px">You are in good company. Finance chiefs gave ranges for the S&amp;P 500 that they were 80% sure of, and the result landed inside only 36% of the time (Ben-David, Graham and Harvey, 2013).</p>' : ''}
-          <ol class="ranges">${items.map(it => { const [lo, hi] = state.ranges[it.id], ok = E.rangeHit(it, [lo, hi]); const a = Math.min(lo, it.answer), b = Math.max(hi, it.answer), pad = (b - a) * 0.08 || 1, x = v => ((v - a + pad) / (b - a + 2 * pad)) * 100; return `<li><h3>${esc(it.text)}</h3><div class="scale" role="img" aria-label="Your range ${lo} to ${hi}; the answer is ${it.answer}"><i style="left:${x(lo)}%;width:${x(hi) - x(lo)}%"></i><u style="left:${x(it.answer)}%"></u></div><p><span class="verdict ${ok ? 'ok' : 'no'}">${ok ? 'Inside.' : 'Outside.'}</span> The answer is <b>${it.answer.toLocaleString('en-US')}${it.unit === '%' ? '%' : ' ' + esc(it.unit)}</b>. You said ${lo.toLocaleString('en-US')} to ${hi.toLocaleString('en-US')}.</p><p class="soft small">${esc(it.explain)} Source: ${esc(it.source)}.</p></li>`; }).join('')}</ol>
+          <ol class="ranges">${items.map(it => { const [lo, hi] = state.ranges[it.id], ok = E.rangeHit(it, [lo, hi]); const a = Math.min(lo, it.answer), b = Math.max(hi, it.answer), pad = (b - a) * 0.08 || 1, x = v => ((v - a + pad) / (b - a + 2 * pad)) * 100; return `<li><h2>${esc(it.text)}</h2><div class="scale" role="img" aria-label="Your range ${lo} to ${hi}; the answer is ${it.answer}"><i style="left:${x(lo)}%;width:${x(hi) - x(lo)}%"></i><u style="left:${x(it.answer)}%"></u></div><p><span class="verdict ${ok ? 'ok' : 'no'}">${ok ? 'Inside.' : 'Outside.'}</span> The answer is <b>${it.answer.toLocaleString('en-US')}${it.unit === '%' ? '%' : ' ' + esc(it.unit)}</b>. You said ${lo.toLocaleString('en-US')} to ${hi.toLocaleString('en-US')}.</p><p class="soft small">${esc(it.explain)} Source: ${esc(it.source)}.</p></li>`; }).join('')}</ol>
           <p class="row" style="margin-top:26px"><a class="btn" href="#${next.id}">Next: ${esc(next.title)}</a><a class="btn quiet" href="#home">All training</a></p></div>`, focus);
     }
     show(`<div class="wrap narrow page"><h1>${first ? 'How sure is 90% sure?' : 'Range test, second time'}</h1>
       <p style="margin-top:14px">For each question, give a low and a high number so that you are <b>90% sure the answer lies between them</b>. You aren't expected to know the answers, so don't look them up. If you have no idea, go very wide. The aim is to be right nine times out of ten.</p>
       ${first ? '' : '<p style="margin-top:10px">If you caught fewer than nine last time, make your ranges wider than feels natural.</p>'}
-      <form data-do="ranges" data-set="${set}" novalidate><ol class="ranges">${items.map(it => { const [lo, hi] = state.ranges[it.id] || ['', '']; const bad = error?.ids.includes(it.id); return `<li><h3>${esc(it.text)}</h3><div class="pair"><div><label for="${it.id}-lo">Low</label><input id="${it.id}-lo" inputmode="decimal" autocomplete="off" value="${esc(lo)}" ${bad ? 'aria-invalid="true"' : ''}></div><div><label for="${it.id}-hi">High</label><input id="${it.id}-hi" inputmode="decimal" autocomplete="off" value="${esc(hi)}" ${bad ? 'aria-invalid="true"' : ''}></div><span>${esc(it.unit)}</span></div></li>`; }).join('')}</ol>
+      <form data-do="ranges" data-set="${set}" novalidate><ol class="ranges">${items.map(it => { const [lo, hi] = state.ranges[it.id] || ['', '']; const bad = error?.ids.includes(it.id); return `<li><h2>${esc(it.text)}</h2><div class="pair"><div><label for="${it.id}-lo">Low</label><input id="${it.id}-lo" inputmode="decimal" autocomplete="off" value="${esc(lo)}" ${bad ? 'aria-invalid="true"' : ''}></div><div><label for="${it.id}-hi">High</label><input id="${it.id}-hi" inputmode="decimal" autocomplete="off" value="${esc(hi)}" ${bad ? 'aria-invalid="true"' : ''}></div><span>${esc(it.unit)}</span></div></li>`; }).join('')}</ol>
       <p class="error" role="alert" style="margin-top:16px">${error ? esc(error.message) : ''}</p>
       <p style="margin-top:10px"><button class="btn">See how you did</button></p></form></div>`, focus);
 }
@@ -231,6 +243,9 @@ function deskReport(m, r, focus) {
 
 /* ---------- report ---------- */
 const TRAP_NOTE = '<p class="soft" style="margin-top:8px;max-width:70ch">Most wrong options were written to match a known bias. Picking one doesn\'t prove you have it: you may have guessed, or read the case differently. Use this as a list of what to revisit.</p>';
+function missList(traps) {   // one player's counts are too small for bars: "1 of 1" would look alarming
+    return `<dl class="misses">${traps.map(({ id, n, chances }) => `<div><dt><b>${esc(bias(id).name)}</b> <span class="soft">${n} of ${plural(chances, 'case')}</span></dt><dd>${esc(bias(id).antidote)}</dd></div>`).join('')}</dl>`;
+}
 function trapList(traps) {
     return `<div class="bars">${traps.map(({ id, n, chances }) => `<div><span><b>${esc(bias(id).name)}</b></span>${bar(n / chances)}<span class="num">${n} of ${plural(chances, 'case')}</span><span class="hint">${esc(bias(id).antidote)}</span></div>`).join('')}</div>`;
 }
@@ -239,7 +254,11 @@ function certaintyBars(byLevel) {
 }
 const myResult = () => ({ name: state.name.trim(), className: state.className, answers: state.answers, cleared: state.cleared, before: state.submitted.A ? E.rangeScore(quiz.rangeTests.A, state.ranges) : null, after: state.submitted.B ? E.rangeScore(quiz.rangeTests.B, state.ranges) : null, desk: state.deskResult });
 const myCode = () => E.encodeResult(questions, myResult());
+// Players in a class see the hand-in form; everyone else can open it.
+const handIn = form => state.className ? `<section class="block stack"><h2>Hand in your results</h2>${form}</section><div class="folds"></div>`
+    : `<div class="folds"></div><details class="fold"><summary>Taking this with a class? Hand in your results</summary><div class="stack">${form}</div></details>`;
 function report(focus) {
+    const { gain, loss } = state.instinct;
     const s = E.summarise(questions, state.answers), lvl = E.level(quiz.levels, s.points, s.done), up = quiz.levels[quiz.levels.indexOf(lvl) + 1];
     const before = state.submitted.A ? E.rangeScore(quiz.rangeTests.A, state.ranges) : null, after = state.submitted.B ? E.rangeScore(quiz.rangeTests.B, state.ranges) : null;
     const d = state.deskResult && E.disposition(state.deskResult.count), started = s.done || before !== null || d;
@@ -247,14 +266,15 @@ function report(focus) {
     show(`<div class="wrap page"><h1>${s.done ? esc(lvl.name) : 'Your report'}</h1>
       ${s.done ? `<p style="margin-top:12px">${signed(s.points)} points from ${plural(s.done, 'case')}, first attempts only.${up ? ` ${up.name} starts at ${up.minimumScore}.` : ''} The most possible is ${questions.length * 3}.</p>
       <div class="stats"><div><b class="num">${s.right} of ${s.done}</b><span>cases right</span></div><div><b class="num">${{ 'too few': 'Too early to say', 'in line': 'In line', 'too sure': 'Too sure', 'less sure': 'Not sure enough' }[s.calibration]}</b><span>${s.calibration === 'too few' ? 'your confidence against your results: needs 20 cases' : 'your confidence against your results'}</span></div>${before !== null ? `<div><b class="num">${before}${after !== null ? ` → ${after}` : ''} of 10</b><span>range test${after !== null ? 's, before and after' : ', aiming for 9'}</span></div>` : ''}</div>
+      ${E.remaining(questions, myResult()).done ? '<p><a class="btn" href="#certificate">Get your certificate</a></p>' : ''}
       <section class="block"><h2>Are you right as often as you are sure?</h2>${certaintyBars(s.byLevel)}${s.calibration === 'less sure' ? '<p style="margin-top:12px">You were right more often than you claimed. That can be modesty, or it can be the −6 putting you off, which is loss aversion at work on you.</p>' : ''}</section>
-      <section class="block"><h2>${s.traps.length ? 'Patterns in your missed cases' : 'No missed cases yet'}</h2>${s.traps.length ? TRAP_NOTE + trapList(s.traps.slice(0, 5)) : '<p style="margin-top:10px">Every answer so far has been the best one.</p>'}${missed().length ? `<p style="margin-top:18px"><a class="btn quiet" href="#review">Try again: ${plural(missed().length, 'missed case')}</a></p>` : ''}</section>` : before !== null ? `<p style="margin-top:12px">Range test: ${before} of 10 inside your ranges, aiming for 9.</p>` : ''}
+      <section class="block"><h2>${s.traps.length ? 'Patterns in your missed cases' : 'No missed cases yet'}</h2>${s.traps.length ? TRAP_NOTE + missList(s.traps.slice(0, 5)) : '<p style="margin-top:10px">Every answer so far has been the best one.</p>'}${missed().length ? `<p style="margin-top:18px"><a class="btn quiet" href="#review">Try again: ${plural(missed().length, 'missed case')}</a></p>` : ''}</section>` : before !== null ? `<p style="margin-top:12px">Range test: ${before} of 10 inside your ranges, aiming for 9.</p>` : ''}
       ${d ? `<section class="block"><h2>${dispositionText(d)[0]}</h2>${d.enough ? winLose(d) : `<p style="margin-top:10px">${dispositionText(d)[1]}</p>`}<p style="margin-top:12px">You finished the trading desk with <b>${usd(state.deskResult.value)}</b>.</p></section>` : ''}
-      ${certificateCard()}
-      <section class="block stack"><h2>Hand in your results</h2><p>Add your name and send this code to your teacher. It holds your name, class and answers, and nothing else. If your teacher issues certificates, finish the training first and give your name as it should appear.</p>
+      ${handIn(`<p>Add your name and send this code to your teacher. It holds your name, class and answers, and nothing else. If your teacher issues certificates, finish the training first and give your name as it should appear.</p>
         <div class="fields"><div><label for="name">Your name</label><input id="name" data-field="name" maxlength="80" autocomplete="off" value="${esc(state.name)}"></div><div><label for="class">Class (if you were given one)</label><input id="class" data-field="className" maxlength="30" autocomplete="off" value="${esc(state.className)}"></div></div>
-        <p class="code" id="code">${esc(myCode())}</p><p><button class="btn" data-do="copy-code">Copy code</button></p></section>
-      <section class="block"><h2>Field guide</h2><div style="margin-top:10px">${Object.values(quiz.concepts).map(c => `<details><summary>${esc(c.name)}</summary><div><p>${esc(c.description)}</p><p><b>Try this:</b> ${esc(c.antidote)}</p></div></details>`).join('')}</div></section>
+        <p class="code" id="code">${esc(myCode())}</p><p><button class="btn" data-do="copy-code">Copy code</button></p>`)}
+      ${gain && loss ? `<details class="fold"><summary>Your opening choices</summary><div><h2>${opening()[0]}</h2>${opening()[1]}</div></details>` : ''}
+      <details class="fold"><summary>Field guide: ${Object.keys(quiz.concepts).length} biases explained</summary><div>${Object.values(quiz.concepts).map(c => `<details><summary>${esc(c.name)}</summary><div><p>${esc(c.description)}</p><p><b>Try this:</b> ${esc(c.antidote)}</p></div></details>`).join('')}</div></details>
       <section class="block" id="reset-box"><button class="btn quiet" data-do="reset-ask">Start over</button></section></div>`, focus);
 }
 
@@ -325,11 +345,6 @@ function sampleClass() {
 const today = () => { const d = new Date(), two = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`; };
 let shape = 'post', issuing = null, preview = null, drawing = 0, timer;   // issuing: the teacher's current choice; preview: the image on screen
 const shareable = () => { try { return navigator.canShare?.({ files: [new File(['x'], 'x.png', { type: 'image/png' })] }) && matchMedia('(pointer: coarse)').matches; } catch { return false; } };
-function certificateCard() {
-    if (!Object.keys(state.answers).length) return '';
-    const left = E.remaining(questions, myResult());
-    return `<p class="note" style="margin-top:28px">${left.done ? '<b>You have finished the training.</b> <a href="#certificate">Get your certificate</a>' : 'Finish every part and clear your missed cases to earn a certificate with your name on it. <a href="#certificate">See what is left</a>'}</p>`;
-}
 const imageBox = id => `<div class="cert" id="${id}"></div>`;
 const shapePicker = () => `<div class="row" role="group" aria-label="Image shape">${Object.entries(C.SHAPES).map(([id, s]) => `<button class="btn quiet" data-do="shape" data-shape="${id}" id="shape-${id}" aria-pressed="${shape === id}">${s.label} <span class="soft small">${s.hint}</span></button>`).join('')}</div>`;
 function certificate(focus) {
@@ -416,6 +431,7 @@ const actions = {
         pick = el.dataset.id;
         main.querySelectorAll('.option').forEach(o => o.setAttribute('aria-pressed', o === el));
         main.querySelectorAll('.sure button, #check').forEach(b => { b.disabled = false; });
+        document.getElementById('sure-hint')?.remove();
     },
     answer: el => {
         const m = quiz.modules[+location.hash.slice(7) - 1], q = m.questions.find(x => !state.answers[x.id]);
@@ -475,7 +491,7 @@ document.getElementById('theme').addEventListener('click', () => {
 addEventListener('hashchange', () => { pick = shown = reviewId = null; route(); });
 
 try {
-    const response = await fetch('financial_education_game.json?v=3');
+    const response = await fetch('financial_education_game.json?v=4');
     if (!response.ok) throw new Error('HTTP ' + response.status);
     quiz = await response.json();
     questions = quiz.modules.flatMap(m => m.questions);
