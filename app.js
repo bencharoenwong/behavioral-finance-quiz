@@ -1,9 +1,10 @@
-import * as E from './engine.js?v=2';
+import * as E from './engine.js?v=3';
+import * as C from './certificate.js?v=3';
 
 const PUBLIC_URL = 'https://bencharoenwong.github.io/behavioral-finance-quiz/';
 const KEY = 'bfq2';
 const main = document.getElementById('main');
-const fresh = () => ({ instinct: {}, answers: {}, cleared: {}, ranges: {}, submitted: {}, desk: null, deskResult: null, markets: 0, name: '', className: '' });
+const fresh = () => ({ instinct: {}, answers: {}, cleared: {}, ranges: {}, submitted: {}, desk: null, deskResult: null, markets: 0, name: '', className: '', completedOn: '', issuer: '', course: '' });
 let quiz, questions, state = fresh();
 let pick = null, shown = null, reviewId = null;   // the option picked, and the case whose feedback is on screen
 
@@ -86,6 +87,7 @@ function home(focus) {
       <p class="soft">About 50 minutes in all. Stop whenever you like: your place is saved in this browser.</p>
       <ol class="path">${list.map((s, i) => `<li class="${s.done ? 'done' : s.id === next ? 'next' : ''}"><a href="#${s.id}"><span class="mark" aria-hidden="true">${s.done ? '✓' : i + 1}</span><span><b>${esc(s.title)}</b><small>${esc(s.about)}</small></span><span class="state">${s.state || ''}</span></a></li>`).join('')}</ol>
       ${m ? `<p class="row" style="margin-top:20px"><a class="btn quiet" href="#review">Try again: ${plural(m, 'missed case')}</a><span class="soft small">Best left for a day or more, so that you recall the reason and not the answer.</span></p>` : ''}
+      ${certificateCard()}
     </div>`, focus);
 }
 
@@ -129,7 +131,7 @@ function round(n, focus) {
 }
 function review(focus) {
     const left = missed(), q = questions.find(x => x.id === reviewId) || left[0];
-    if (!q) return show(`<div class="wrap narrow page stack"><h1>No missed cases left</h1><p>Cases you get wrong come back here until you get them right. Practice here doesn't change your score.</p><p><a class="btn" href="#home">Back to training</a></p></div>`, focus);
+    if (!q) return show(`<div class="wrap narrow page stack"><h1>No missed cases left</h1><p>Cases you get wrong come back here until you get them right. Practice here doesn't change your score.</p><p class="row">${E.remaining(questions, myResult()).done ? '<a class="btn" href="#certificate">Get your certificate</a>' : ''}<a class="btn quiet" href="#home">Back to training</a></p></div>`, focus);
     reviewId = q.id;
     show(caseView(q, { heading: `Second look: ${plural(left.length, 'case')} to clear`, progress: '', review: true }), focus);
 }
@@ -235,7 +237,8 @@ function trapList(traps) {
 function certaintyBars(byLevel) {
     return `<div class="bars">${Object.entries(byLevel).map(([n, [right, total]]) => `<div><span><b>${E.CERTAINTY[n].label}</b> <span class="soft">(${E.CERTAINTY[n].hint})</span></span>${bar(total ? right / total : 0, n === '3' ? 0.8 : n === '2' ? 0.67 : undefined)}<span class="num">${total ? `${right} of ${total}` : 'none'}</span></div>`).join('')}</div><p class="soft small" style="margin-top:12px">Bars show how often you were right. The upright mark is the lowest score that makes that level pay off.</p>`;
 }
-const myCode = () => E.encodeResult(questions, { name: state.name.trim(), className: state.className, answers: state.answers, before: state.submitted.A ? E.rangeScore(quiz.rangeTests.A, state.ranges) : null, after: state.submitted.B ? E.rangeScore(quiz.rangeTests.B, state.ranges) : null, desk: state.deskResult });
+const myResult = () => ({ name: state.name.trim(), className: state.className, answers: state.answers, cleared: state.cleared, before: state.submitted.A ? E.rangeScore(quiz.rangeTests.A, state.ranges) : null, after: state.submitted.B ? E.rangeScore(quiz.rangeTests.B, state.ranges) : null, desk: state.deskResult });
+const myCode = () => E.encodeResult(questions, myResult());
 function report(focus) {
     const s = E.summarise(questions, state.answers), lvl = E.level(quiz.levels, s.points, s.done), up = quiz.levels[quiz.levels.indexOf(lvl) + 1];
     const before = state.submitted.A ? E.rangeScore(quiz.rangeTests.A, state.ranges) : null, after = state.submitted.B ? E.rangeScore(quiz.rangeTests.B, state.ranges) : null;
@@ -247,8 +250,9 @@ function report(focus) {
       <section class="block"><h2>Are you right as often as you are sure?</h2>${certaintyBars(s.byLevel)}${s.calibration === 'less sure' ? '<p style="margin-top:12px">You were right more often than you claimed. That can be modesty, or it can be the −6 putting you off, which is loss aversion at work on you.</p>' : ''}</section>
       <section class="block"><h2>${s.traps.length ? 'Patterns in your missed cases' : 'No missed cases yet'}</h2>${s.traps.length ? TRAP_NOTE + trapList(s.traps.slice(0, 5)) : '<p style="margin-top:10px">Every answer so far has been the best one.</p>'}${missed().length ? `<p style="margin-top:18px"><a class="btn quiet" href="#review">Try again: ${plural(missed().length, 'missed case')}</a></p>` : ''}</section>` : before !== null ? `<p style="margin-top:12px">Range test: ${before} of 10 inside your ranges, aiming for 9.</p>` : ''}
       ${d ? `<section class="block"><h2>${dispositionText(d)[0]}</h2>${d.enough ? winLose(d) : `<p style="margin-top:10px">${dispositionText(d)[1]}</p>`}<p style="margin-top:12px">You finished the trading desk with <b>${usd(state.deskResult.value)}</b>.</p></section>` : ''}
-      <section class="block stack"><h2>Hand in your results</h2><p>Add your name and send this code to your teacher. It holds your name, class and answers, and nothing else.</p>
-        <div class="fields"><div><label for="name">Name or student number</label><input id="name" data-field="name" maxlength="80" autocomplete="off" value="${esc(state.name)}"></div><div><label for="class">Class (if you were given one)</label><input id="class" data-field="className" maxlength="30" autocomplete="off" value="${esc(state.className)}"></div></div>
+      ${certificateCard()}
+      <section class="block stack"><h2>Hand in your results</h2><p>Add your name and send this code to your teacher. It holds your name, class and answers, and nothing else. If your teacher issues certificates, finish the training first and give your name as it should appear.</p>
+        <div class="fields"><div><label for="name">Your name</label><input id="name" data-field="name" maxlength="80" autocomplete="off" value="${esc(state.name)}"></div><div><label for="class">Class (if you were given one)</label><input id="class" data-field="className" maxlength="30" autocomplete="off" value="${esc(state.className)}"></div></div>
         <p class="code" id="code">${esc(myCode())}</p><p><button class="btn" data-do="copy-code">Copy code</button></p></section>
       <section class="block"><h2>Field guide</h2><div style="margin-top:10px">${Object.values(quiz.concepts).map(c => `<details><summary>${esc(c.name)}</summary><div><p>${esc(c.description)}</p><p><b>Try this:</b> ${esc(c.antidote)}</p></div></details>`).join('')}</div></section>
       <section class="block" id="reset-box"><button class="btn quiet" data-do="reset-ask">Start over</button></section></div>`, focus);
@@ -282,7 +286,8 @@ function classResults() {
       <section class="block"><h2>Cases worth discussing</h2><p class="soft">The five with the fewest right answers.</p>${hard.map(({ q, a, right: share }) => `<details><summary><span>${pct(share)} right: ${esc(q.takeaway)}</span></summary><div><p>${esc(q.text).replace(/\n+/g, '<br>')}</p><div class="bars" style="color:var(--ink)">${E.optionOrder(q).map((o, i) => { const n = a.filter(x => x.option === o.id).length; return `<div><span>${'ABCD'[i]}. ${esc(o.text)}${o.id === q.correctAnswer ? ' <b class="up">(best)</b>' : ''}</span>${bar(n / a.length)}<span class="num">${pct(n / a.length)}</span></div>`; }).join('')}</div></div></details>`).join('')}</section>` : ''}
       <section class="block"><h2>Students</h2><div class="scroll" tabindex="0" role="region" aria-label="Student results"><table><thead><tr>${COLS.map(c => `<th scope="col">${c}</th>`).join('')}</tr></thead><tbody>${students.map(r => `<tr>${rosterRow(r).map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
       <p class="soft small" style="margin-top:12px">"Too sure by" is how many percentage points results fell short of the confidence claimed (0 means in line, a minus sign means better than claimed). "Winners minus losers sold" is in percentage points too. For one student, differences below about 15 points are often luck. A dash means too little to go on.</p>
-      <p style="margin-top:14px"><button class="btn quiet" data-do="copy-table">Copy table for a spreadsheet</button></p></section>`;
+      <p style="margin-top:14px"><button class="btn quiet" data-do="copy-table">Copy table for a spreadsheet</button></p></section>
+      ${issueView(students)}`;
 }
 function teacher(focus) {
     show(`<div class="wrap page"><h1>Run it with a class</h1>
@@ -312,17 +317,94 @@ function sampleClass() {
         const trades = [], fond = random() * 0.7;
         for (let t = 1; t < n; t++) { const r = E.replay(m, trades, t); r.shares.forEach((h, s) => { if (h > 0.01 && random() < (m.prices[s][t] > r.cost[s] ? 0.05 + fond * 0.35 : 0.12)) trades.push({ t, s, side: 'sell', shares: h / 2 }); }); }
         const end = E.replay(m, trades, n);
-        return E.encodeResult(questions, { name, className: 'sample', answers, before: 2 + Math.floor(random() * 5), after: 5 + Math.floor(random() * 5), desk: { value: end.value, count: end.count } });
+        return E.encodeResult(questions, { name, className: 'sample', answers, cleared: random() < 0.75 ? Object.fromEntries(questions.map(q => [q.id, true])) : {}, before: 2 + Math.floor(random() * 5), after: 5 + Math.floor(random() * 5), desk: { value: end.value, count: end.count } });
     }).join('\n');
+}
+
+/* ---------- certificates ---------- */
+const today = () => { const d = new Date(), two = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`; };
+let shape = 'post', issuing = null, preview = null, drawing = 0, timer;   // issuing: the teacher's current choice; preview: the image on screen
+const shareable = () => { try { return navigator.canShare?.({ files: [new File(['x'], 'x.png', { type: 'image/png' })] }) && matchMedia('(pointer: coarse)').matches; } catch { return false; } };
+function certificateCard() {
+    if (!Object.keys(state.answers).length) return '';
+    const left = E.remaining(questions, myResult());
+    return `<p class="note" style="margin-top:28px">${left.done ? '<b>You have finished the training.</b> <a href="#certificate">Get your certificate</a>' : 'Finish every part and clear your missed cases to earn a certificate with your name on it. <a href="#certificate">See what is left</a>'}</p>`;
+}
+const imageBox = id => `<div class="cert" id="${id}"></div>`;
+const shapePicker = () => `<div class="row" role="group" aria-label="Image shape">${Object.entries(C.SHAPES).map(([id, s]) => `<button class="btn quiet" data-do="shape" data-shape="${id}" id="shape-${id}" aria-pressed="${shape === id}">${s.label} <span class="soft small">${s.hint}</span></button>`).join('')}</div>`;
+function certificate(focus) {
+    const left = E.remaining(questions, myResult());
+    if (!left.done) {
+        const todo = [
+            left.before && ['before', 'Take the first range test'], left.open && ['home', `Answer ${plural(left.open, 'more case')}`],
+            left.missed && ['review', `Get ${plural(left.missed, 'missed case')} right on a later try`],
+            left.desk && ['desk', 'Finish the trading desk'], left.after && ['after', 'Take the second range test']].filter(Boolean);
+        return show(`<div class="wrap narrow page stack"><h1>Your certificate: ${plural(todo.length, 'step')} to go</h1>
+          <p>It is for finishing the training and correcting your mistakes. Your score doesn't matter, so there is no reason to look answers up.</p>
+          <ul class="todo">${todo.map(([id, text]) => `<li><a href="#${id}">${text}</a></li>`).join('')}</ul></div>`, focus);
+    }
+    show(`<div class="wrap page stack"><h1>Your certificate</h1>
+      <div class="fields"><div><label for="cert-name">Name on the certificate</label><input id="cert-name" data-field="name" maxlength="80" autocomplete="name" value="${esc(state.name)}"></div></div>
+      ${shapePicker()}${imageBox('cert-image')}
+      <p class="row"><button class="btn" data-do="cert-save" id="cert-save" disabled>Download image</button>${shareable() ? '<button class="btn quiet" data-do="cert-share">Share</button>' : ''}</p>
+      <section class="block stack" style="max-width:70ch"><h2>Put it on LinkedIn</h2>
+        <ol class="plan"><li><b>As a post:</b> start a post, add the image, and say what you learned about your own decisions.</li>
+        <li><b>On your profile:</b> <a target="_blank" rel="noopener" href="${esc(C.linkedIn({ date: state.completedOn }, PUBLIC_URL))}">open LinkedIn's certification form</a>. The details are filled in, and you can add the image under Media.</li>
+        <li><b>As a banner:</b> choose "Profile banner" above. The words sit to the right, clear of your photo.</li></ol>
+        <p class="soft">This shows that you completed the training. It isn't a professional qualification, so describe it as training.</p></section></div>`, focus);
+    paint();
+}
+const mine = () => ({ name: state.name.trim(), date: state.completedOn });
+function paint() { clearTimeout(timer); timer = setTimeout(paintNow, 120); }
+async function paintNow() {
+    const teaching = !!document.getElementById('issue-image'), box = document.getElementById(teaching ? 'issue-image' : 'cert-image');
+    if (!box) return;
+    const cert = teaching ? issued(issuing) : mine(), button = document.getElementById(teaching ? 'issue-save' : 'cert-save'), as = teaching ? 'post' : shape, ticket = ++drawing;
+    const need = !cert.name ? 'Type a name to see the certificate.' : teaching && !cert.issuer ? 'Type who is issuing it to see the certificate.' : !cert.date ? 'Choose a date to see the certificate.' : '';
+    preview = null; button.disabled = true;
+    if (need) { box.innerHTML = `<p class="soft">${need}</p>`; return; }
+    const canvas = await C.draw(cert, as), blob = await C.toBlob(canvas);
+    if (ticket !== drawing || !box.isConnected) return;   // something newer is on its way
+    const img = new Image(); img.alt = `Certificate for ${cert.name}`; img.width = canvas.width / 2; img.height = canvas.height / 2; img.src = canvas.toDataURL('image/png');
+    box.replaceChildren(img); preview = { blob, file: C.fileName(cert, as) }; button.disabled = false;
+}
+async function download({ blob, file }) {
+    if (/claude/.test(location.hostname)) { const d = await window.claude?.use?.('downloads'); if (!d) throw new Error('downloads unavailable'); return d.save({ filename: file, data: blob }); }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file; document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+}
+async function attempt(button, work) {   // run a slow action and say on the button if it failed
+    const label = button.textContent; button.disabled = true;
+    try { await work(button); button.textContent = label; } catch (e) { if (e?.name !== 'AbortError') { button.textContent = 'That did not work. Press and hold the image to save it'; setTimeout(() => { button.textContent = label; }, 5000); } }
+    button.disabled = false;
+}
+let earned = [], certNames = {}, issueDate = '';
+const issued = i => ({ name: (certNames[i] ?? earned[i]?.name ?? '').trim(), issuer: state.issuer.trim(), course: state.course.trim(), date: issueDate });
+function issueView(students) {
+    earned = students.filter(r => r.name.trim() && E.remaining(questions, r).done); certNames = {}; issuing = 0; issueDate ||= today();
+    const waiting = students.length - earned.length;
+    const intro = `<h2>Issue certificates</h2><p style="max-width:70ch">For students who gave a name, finished every part and got each missed case right on a later try. Check that each one really did the work: your name is what gives the certificate value.</p>`;
+    if (!earned.length) return `<section class="block stack">${intro}<p class="note">No student here has finished yet. When they do, ask them for a new code.</p></section>`;
+    setTimeout(paint);
+    return `<section class="block stack">${intro}
+      <div class="fields"><div><label for="issuer">Issued by</label><input id="issuer" data-field="issuer" maxlength="80" autocomplete="off" placeholder="Your name, or your school if it agrees" value="${esc(state.issuer)}"></div>
+        <div><label for="course">Course (optional)</label><input id="course" data-field="course" maxlength="60" autocomplete="off" value="${esc(state.course)}"></div>
+        <div><label for="issue-date">Date</label><input id="issue-date" type="date" value="${issueDate}"></div></div>
+      <div class="fields"><div><label for="issue-who">Student</label><select id="issue-who">${earned.map((r, i) => `<option value="${i}">${esc(r.name)}</option>`).join('')}</select></div>
+        <div><label for="issue-name">Name on the certificate</label><input id="issue-name" maxlength="80" autocomplete="off" value="${esc(earned[0].name)}"></div></div>
+      ${imageBox('issue-image')}
+      <p class="row"><button class="btn" data-do="cert-save" id="issue-save" disabled>Download this one</button><button class="btn quiet" data-do="issue-all" id="issue-all">Download all ${earned.length}</button><button class="btn quiet" data-do="issue-link">Copy LinkedIn link for students</button></p>
+      <p class="soft small" style="max-width:72ch">${waiting ? `${plural(waiting, 'student')} not listed: unfinished, or no name given. ` : ''}Send each student their image with the LinkedIn link, which opens LinkedIn's certification form with your details filled in. Your browser may ask before saving several files. Nobody can check these certificates online, so keep your own list of who received one.</p></section>`;
 }
 
 /* ---------- routing and events ---------- */
 function route(focus = true) {
     const h = decodeURIComponent(location.hash.slice(1));
+    if (!state.completedOn && E.remaining(questions, myResult()).done) { state.completedOn = today(); save(); }
     if (h === 'main') return;
     if (h.startsWith('class-')) { state.className = slug(h.slice(6)); save(); history.replaceState(null, '', '#home'); return home(focus); }
     if (h.startsWith('round-')) return round(+h.slice(6), focus);
-    ({ before: () => ranges('A', focus), after: () => ranges('B', focus), desk: () => desk(focus), review: () => review(focus), report: () => report(focus), teacher: () => teacher(focus) }[h] || (() => home(focus)))();
+    ({ before: () => ranges('A', focus), after: () => ranges('B', focus), desk: () => desk(focus), review: () => review(focus), report: () => report(focus), teacher: () => teacher(focus), certificate: () => certificate(focus) }[h] || (() => home(focus)))();
 }
 const redraw = id => { route(false); (id && document.getElementById(id) && !document.getElementById(id).disabled ? document.getElementById(id) : null)?.focus({ preventScroll: true }); };
 const settle = () => { save(); route(false); const r = document.getElementById('result'); r.scrollIntoView({ block: 'center' }); r.focus({ preventScroll: true }); };
@@ -351,6 +433,20 @@ const actions = {
         if (done && !state.deskResult) { const r = E.replay(deskMarket(), state.desk.trades, state.desk.t); state.deskResult = { value: Math.round(r.value), count: r.count }; }
         save(); done ? desk(true) : redraw('advance');
     },
+    shape: el => { shape = el.dataset.shape; main.querySelectorAll('[data-do=shape]').forEach(b => b.setAttribute('aria-pressed', b === el)); paint(); },
+    'cert-save': el => attempt(el, () => download(preview)),
+    'cert-share': el => preview && attempt(el, () => navigator.share({ files: [new File([preview.blob], preview.file, { type: 'image/png' })] })),
+    'issue-all': el => attempt(el, async () => {
+        if (!state.issuer.trim() || !issueDate) return document.getElementById(state.issuer.trim() ? 'issue-date' : 'issuer').focus();
+        for (let i = 0; i < earned.length; i++) {
+            const cert = issued(i); if (!cert.name) continue;
+            el.textContent = `Saving ${i + 1} of ${earned.length}`;
+            // The number keeps two students with one name from overwriting each other.
+            await download({ blob: await C.toBlob(await C.draw(cert)), file: `${String(i + 1).padStart(2, '0')}-${C.fileName(cert)}` });
+            await new Promise(r => setTimeout(r, 300));   // browsers drop downloads that come too fast
+        }
+    }),
+    'issue-link': el => state.issuer.trim() && issueDate ? copy(C.linkedIn({ issuer: state.issuer.trim(), date: issueDate }, PUBLIC_URL), el) : document.getElementById('issuer').focus(),
     'copy-code': el => copy(myCode(), el),
     'copy-link': el => copy(document.getElementById('class-link').textContent, el),
     'copy-table': el => copy([COLS, ...E.decodeResults(questions, roster).students.map(rosterRow)].map(r => r.map(c => String(c).replace(/[\t\r\n]/g, ' ').replace(/^(?=[=@])/, "'")).join('\t')).join('\n'), el),
@@ -364,7 +460,10 @@ document.addEventListener('submit', e => { e.preventDefault(); if (e.target.data
 document.addEventListener('input', e => {
     const el = e.target, range = el.id.match(/^([ab]\d+)-(lo|hi)$/);
     if (range) { const pair = state.ranges[range[1]] || ['', '']; pair[range[2] === 'lo' ? 0 : 1] = el.value; state.ranges[range[1]] = pair; save(); }
-    else if (el.dataset.field) { state[el.dataset.field] = el.dataset.field === 'className' ? slug(el.value) : el.value; save(); document.getElementById('code').textContent = myCode(); }
+    else if (el.dataset.field) { state[el.dataset.field] = el.dataset.field === 'className' ? slug(el.value) : el.value; save(); const code = document.getElementById('code'); if (code) code.textContent = myCode(); paint(); }
+    else if (el.id === 'issue-who') { issuing = +el.value; document.getElementById('issue-name').value = certNames[issuing] ?? earned[issuing].name; paint(); }
+    else if (el.id === 'issue-name') { certNames[issuing] = el.value; paint(); }
+    else if (el.id === 'issue-date') { issueDate = el.value; paint(); }
     else if (el.id === 'new-class') { const s = slug(el.value), link = document.getElementById('class-link'); link.hidden = !s; link.textContent = s ? classLink(s) : ''; document.getElementById('copy-link').disabled = !s; }
     else if (el.id === 'roster') { roster = el.value; rosterIsSample = false; try { sessionStorage.setItem('bfq-roster', roster); } catch { /* fine without it */ } document.getElementById('class-results').innerHTML = classResults(); }
 });
@@ -376,7 +475,7 @@ document.getElementById('theme').addEventListener('click', () => {
 addEventListener('hashchange', () => { pick = shown = reviewId = null; route(); });
 
 try {
-    const response = await fetch('financial_education_game.json?v=2');
+    const response = await fetch('financial_education_game.json?v=3');
     if (!response.ok) throw new Error('HTTP ' + response.status);
     quiz = await response.json();
     questions = quiz.modules.flatMap(m => m.questions);

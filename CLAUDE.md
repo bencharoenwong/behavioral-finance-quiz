@@ -10,7 +10,8 @@ A static web game that trains people to notice behavioral biases in investing. P
 
 - `financial_education_game.json`: all content. `modules[].questions[]`, `rangeTests.A/B`, `concepts`, `levels`
 - `engine.js`: pure functions for scoring, the simulated market, the disposition measure and result codes. Keep the DOM out of it
-- `app.js`: views, routing by URL hash (`#home`, `#before`, `#round-1` to `#round-5`, `#desk`, `#after`, `#review`, `#report`, `#teacher`, `#class-<name>`), and saved state (`localStorage` key `bfq2`)
+- `certificate.js`: draws certificate images. Who has earned one is decided by `remaining` in `engine.js`
+- `app.js`: views, routing by URL hash (`#home`, `#before`, `#round-1` to `#round-5`, `#desk`, `#after`, `#review`, `#report`, `#certificate`, `#teacher`, `#class-<name>`), and saved state (`localStorage` key `bfq2`)
 - `docs/THEORY.md`: research basis and known limits. Update it when a mechanic or claim changes
 
 ## Checks before committing
@@ -20,7 +21,7 @@ node --test tests/*.test.mjs
 python3 -m http.server 8123 & node tests/play.mjs http://localhost:8123/ /tmp
 ```
 
-Raise `?v=` in `index.html` and `app.js` when shipped files change.
+Raise `?v=` in `index.html`, `app.js` and `certificate.js` when shipped files change.
 
 ## Content rules
 
@@ -38,6 +39,12 @@ Raise `?v=` in `index.html` and `app.js` when shipped files change.
 - Do not add streaks, scarcity or loss-framed nudges: the game teaches people to resist them
 - Scores use first attempts only. Certainty marks (+1/0, +2/−2, +3/−6) are a tested scheme: do not tune one number alone
 - Student data stays in the browser. No analytics or third-party requests
+
+## Certificates
+
+- They record completion only. Do not add a score cutoff: it would pay players to look answers up and misstate how sure they are
+- Never call one a certification, qualification or verified credential
+- The LinkedIn link must not carry the player's name
 
 ## Data
 

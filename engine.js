@@ -162,11 +162,23 @@ const fromBase64 = text => new TextDecoder('utf-8', { fatal: true })
     .decode(Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)));
 const check = text => hash(text).toString(36).padStart(7, '0');
 
+// What is left before a certificate. It rewards finishing and correcting mistakes, never a score:
+// a score cutoff would pay players to look answers up and to misstate how sure they were.
+export function remaining(questions, r) {
+    const count = f => questions.filter(f).length;
+    const left = {
+        open: count(q => !r.answers[q.id]),
+        missed: count(q => r.answers[q.id] && r.answers[q.id].option !== q.correctAnswer && !r.cleared?.[q.id]),
+        before: r.before === null ? 1 : 0, desk: r.desk ? 0 : 1, after: r.after === null ? 1 : 0
+    };
+    return { ...left, done: !Object.values(left).some(Boolean) };
+}
 export function encodeResult(questions, result) {
     // One pair of characters per question, in file order: option then certainty, or "--".
     const cases = questions.map(q => { const a = result.answers[q.id]; return a ? a.option + a.certainty : '--'; }).join('');
     const body = toBase64(JSON.stringify([result.name, result.className, cases, result.before, result.after,
-        result.desk ? [result.desk.value, result.desk.count.gainsSold, result.desk.count.gainsKept, result.desk.count.lossesSold, result.desk.count.lossesKept] : null]));
+        result.desk ? [result.desk.value, result.desk.count.gainsSold, result.desk.count.gainsKept, result.desk.count.lossesSold, result.desk.count.lossesKept] : null,
+        questions.map(q => (result.cleared?.[q.id] ? 1 : 0)).join('')]));
     return `BFQ2.${body}.${check(body)}`;
 }
 export function decodeResults(questions, text) {
@@ -176,15 +188,16 @@ export function decodeResults(questions, text) {
         const m = chunk.replace(/=?\r?\n[ \t>]*/g, '').match(/^BFQ2\.([\w-]+)\.([0-9a-z]{7})/);
         try {
             if (!m || check(m[1]) !== m[2]) throw new Error('damaged');
-            const [name, className, cases, before, after, desk] = JSON.parse(fromBase64(m[1]));
-            const answers = {};
+            const [name, className, cases, before, after, desk, clearedBits] = JSON.parse(fromBase64(m[1]));
+            const answers = {}, cleared = {};
             questions.forEach((q, i) => {
                 const pair = String(cases).slice(i * 2, i * 2 + 2);
                 if (/^[a-d][123]$/.test(pair)) answers[q.id] = { option: pair[0], certainty: +pair[1] };
+                if (String(clearedBits ?? '')[i] === '1') cleared[q.id] = true;
             });
             const n = x => (Number.isFinite(x) ? x : null);
             good.push({
-                name: String(name ?? '').slice(0, 80), className: String(className ?? '').slice(0, 40), answers,
+                name: String(name ?? '').slice(0, 80), className: String(className ?? '').slice(0, 40), answers, cleared,
                 before: n(before), after: n(after),
                 desk: Array.isArray(desk) && desk.length === 5 && desk.every(Number.isFinite)
                     ? { value: desk[0], count: { gainsSold: desk[1], gainsKept: desk[2], lossesSold: desk[3], lossesKept: desk[4] } } : null

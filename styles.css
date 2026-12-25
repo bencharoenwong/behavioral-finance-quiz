@@ -57,7 +57,7 @@ button,.btn{font:inherit;color:inherit}
 .btn.quiet:hover{border-color:var(--ink);filter:none}
 .btn:disabled{opacity:.4;cursor:default;filter:none}
 .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
-input,textarea{font:inherit;width:100%;min-height:46px;padding:9px 12px;border:1.5px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink)}
+input,textarea,select{font:inherit;width:100%;min-height:46px;padding:9px 12px;border:1.5px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink)}
 input[aria-invalid=true]{border-color:var(--bad)}
 label{font-weight:600}
 
@@ -180,6 +180,14 @@ summary{min-height:44px;display:flex;align-items:center;justify-content:space-be
 summary::after{content:"+";font-size:22px;color:var(--soft)}details[open]>summary::after{content:"\2212"}
 details>div{padding-bottom:14px;color:var(--soft)}
 details>div p+p{margin-top:8px}
+
+/* certificates */
+.cert{max-width:900px}
+.cert img{display:block;width:100%;height:auto;border-radius:12px;outline:1px solid var(--line)}
+.cert p{padding:48px 20px;text-align:center;border:1.5px dashed var(--line);border-radius:12px}
+.btn[aria-pressed=true]{border-color:var(--blue);background:var(--blue-bg)}
+.todo{list-style:none;display:grid;gap:10px}
+.todo a{display:block;padding:14px 18px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font-weight:600}
 
 @media(max-width:560px){
   .path a{grid-template-columns:44px minmax(0,1fr)}.path .state{grid-column:2;text-align:left}

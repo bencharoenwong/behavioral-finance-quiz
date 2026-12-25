@@ -119,11 +119,22 @@ test('the disposition measure follows Odean, and never judges on thin evidence',
     const d = E.disposition({ gainsSold: 6, gainsKept: 4, lossesSold: 2, lossesKept: 8 });
     assert.ok(Math.abs(d.gap - 0.4) < 1e-9);
 });
-const sample = (name, option) => ({ name, className: 'fin301', before: 4, after: 8, answers: { [questions[0].id]: { option, certainty: 2 } }, desk: { value: 10500, count: { gainsSold: 3, gainsKept: 4, lossesSold: 1, lossesKept: 6 } } });
+const sample = (name, option) => ({ name, className: 'fin301', cleared: {}, before: 4, after: 8, answers: { [questions[0].id]: { option, certainty: 2 } }, desk: { value: 10500, count: { gainsSold: 3, gainsKept: 4, lossesSold: 1, lossesKept: 6 } } });
 test('result codes survive a round trip, line wrapping, surrounding text and non-Latin names', () => {
     const code = E.encodeResult(questions, sample('สมชาย Ng', 'a'));
     const wrapped = 'Hi, my code is ' + code.replace(/(.{40})/g, '$1\r\n> ') + '\nThanks!';
     for (const text of [code, wrapped]) { const { students, bad } = E.decodeResults(questions, text); assert.equal(bad.length, 0); assert.deepEqual(students[0], sample('สมชาย Ng', 'a')); }
+});
+test('a certificate needs every part done and every miss corrected, whatever the score', () => {
+    const wrong = q => q.options.find(o => o.id !== q.correctAnswer).id;
+    const r = { name: 'Ann', className: '', answers: Object.fromEntries(questions.map(q => [q.id, { option: wrong(q), certainty: 3 }])), cleared: {}, before: 0, after: 0, desk: { value: 1, count: { gainsSold: 0, gainsKept: 0, lossesSold: 0, lossesKept: 0 } } };
+    assert.equal(E.remaining(questions, r).missed, questions.length);
+    r.cleared = Object.fromEntries(questions.map(q => [q.id, true]));
+    assert.ok(E.remaining(questions, r).done, 'a poor score still earns it once the misses are corrected');
+    const back = E.decodeResults(questions, E.encodeResult(questions, r)).students[0];
+    assert.ok(E.remaining(questions, back).done, 'the code carries it to the teacher');
+    for (const k of ['before', 'after', 'desk']) assert.ok(!E.remaining(questions, { ...r, [k]: null }).done, k);
+    const { [questions[3].id]: _, ...most } = r.answers; assert.equal(E.remaining(questions, { ...r, answers: most }).open, 1);
 });
 test('damaged codes are reported, and handing in twice counts once', () => {
     const one = E.encodeResult(questions, sample('Ann', 'a')), two = E.encodeResult(questions, sample('ann ', 'b'));

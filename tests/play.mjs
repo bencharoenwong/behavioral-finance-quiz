@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const url = process.argv[2] || 'http://localhost:8123/', shots = process.argv[3];
-const browser = await chromium.launch();
+const browser = await chromium.launch({ env: { ...process.env, LC_ALL: 'C.UTF-8' } });   // so Thai file names survive
 const problems = [];
 async function open(width, height, scheme) {
     const page = await (await browser.newContext({ viewport: { width, height }, colorScheme: scheme })).newPage();
@@ -56,7 +56,7 @@ async function play(page, tag, answerIndex) {
     for (let i = 1; i <= 10; i++) { await page.fill(`#b${i}-lo`, '0'); await page.fill(`#b${i}-hi`, '900'); }
     await page.getByRole('button', { name: 'See how you did' }).click(); await page.getByText('10 of 10 answers').waitFor();
     await page.goto(url + '#report'); await page.fill('#name', '<b>Ann</b> สมชาย'); await look(page, tag + '-10-report');
-    const code = await page.locator('#code').textContent();
+    await page.goto(url + '#certificate'); await page.getByText('1 step to go').waitFor();
     await page.goto(url + '#review');
     const tries = {};
     while (await page.locator('.option').count()) {   // try each option in turn until every case is cleared
@@ -64,7 +64,15 @@ async function play(page, tag, answerIndex) {
         await page.locator('.option').nth(tries[text]).click(); await page.click('#check'); await page.getByRole('button', { name: 'Next', exact: true }).click();
     }
     await page.getByText('No missed cases left').waitFor();
-    return code;
+    await page.getByRole('link', { name: 'Get your certificate' }).click();
+    await page.fill('#cert-name', 'Ann Example สมชาย'); await page.locator('.cert img[alt*="Example"]').waitFor(); await look(page, tag + '-11-certificate');
+    const saved = await Promise.all([page.waitForEvent('download'), page.click('#cert-save')]); assert.equal(saved[0].suggestedFilename(), 'Ann-Example-สมชาย-behavioral-finance.png');
+    if (shots) await saved[0].saveAs(`${shots}/${tag}-post.png`);
+    await page.click('#shape-banner'); await page.locator('.cert img[width="1584"]').waitFor();
+    const banner = await Promise.all([page.waitForEvent('download'), page.click('#cert-save')]); if (shots) await banner[0].saveAs(`${shots}/${tag}-banner.png`);
+    const link = await page.getByRole('link', { name: "LinkedIn's certification form" }).getAttribute('href'); assert.match(link, /issueYear=20\d\d&issueMonth=\d+/); assert.ok(!link.includes('Ann'));
+    await page.goto(url + '#report'); await page.fill('#name', '<b>Ann</b> สมชาย');
+    return page.locator('#code').textContent();
 }
 const [a, b] = await Promise.all([
     open(1200, 850, 'light').then(p => play(p, 'desktop', (r, c) => (r + c) % 4)),
@@ -75,7 +83,9 @@ await t.goto(url + '#teacher'); await t.fill('#new-class', 'FIN 301 (Spring)'); 
 await t.fill('#roster', `Dear teacher, ${a} thanks\n${b.replace('Ann', 'Ann')}\nBFQ2.broken.0000000`);
 await t.getByText('1 code could not be read').waitFor();
 assert.equal(await t.locator('tbody tr').count(), 1); assert.equal(await t.locator('tbody b').count(), 0, 'names are text, not markup');
-await t.getByRole('button', { name: 'Show a sample class' }).click(); assert.equal(await t.locator('tbody tr').count(), 12); await look(t, 'teacher');
+await t.fill('#issuer', 'Prof. Sample'); await t.fill('#issue-name', 'Ann'); await t.locator('.cert img').waitFor();
+const all = await Promise.all([t.waitForEvent('download'), t.click('#issue-all')]); assert.equal(all[0].suggestedFilename(), '01-Ann-behavioral-finance.png'); if (shots) await all[0].saveAs(`${shots}/issued.png`);
+await t.getByRole('button', { name: 'Show a sample class' }).click(); assert.equal(await t.locator('tbody tr').count(), 12); await t.locator('.cert img').waitFor(); await look(t, 'teacher');
 await browser.close();
 assert.deepEqual(problems, []);
 console.log('Played through on desktop and phone with no problems.');

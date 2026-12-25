@@ -18,7 +18,15 @@ A free training game about the biases that cost investors money. It takes about 
 2. Students play, then copy a code from **Report** and send it to you by whatever means you already use.
 3. Paste all the codes into **Teachers**. You get class results, the cases worth discussing and a table you can copy into a spreadsheet.
 
+4. Issue certificates to students who have finished, one at a time or all at once.
+
 The Teachers page includes a 75-minute session plan. Nothing is uploaded: progress stays in each student's browser and codes are read in yours. Codes detect damage but not cheating, so don't use them for exam marks.
+
+## Certificates
+
+Anyone who finishes every part, and gets each missed case right on a later try, can make an image with their name on it, sized for a LinkedIn post or profile banner. Teachers can issue one under their own name from the codes they accept.
+
+Both record completion, not a score or a qualification. They are images, so nobody can verify one online: teachers should keep a list of who received one. Use a school's name only with its agreement.
 
 ## Run it locally
 
@@ -34,6 +42,7 @@ There is no build step and nothing to install.
 | --- | --- |
 | `financial_education_game.json` | All cases, range questions, bias definitions and levels |
 | `engine.js` | Scoring, market simulation and result codes, with no page code |
+| `certificate.js` | Draws the certificate images and builds the LinkedIn link |
 | `app.js`, `index.html`, `styles.css` | The interface |
 | `tests/` | `engine.test.mjs` checks the rules and the content; `play.mjs` plays the whole game in a browser |
 | `docs/THEORY.md` | The research behind each part, and its limits |
@@ -47,7 +56,7 @@ node tests/play.mjs http://localhost:8000/   # needs Playwright
 
 ## Change the content
 
-Edit `financial_education_game.json`. Each case has four options: one best answer and three wrong ones, each with its own feedback and, where one applies, the bias behind it. The tests check that structure, and that answer length and position give nothing away. When you change `app.js`, `engine.js`, `styles.css` or the JSON, raise the `?v=` number in `index.html` and `app.js` so that browsers fetch the new files.
+Edit `financial_education_game.json`. Each case has four options: one best answer and three wrong ones, each with its own feedback and, where one applies, the bias behind it. The tests check that structure, and that answer length and position give nothing away. When you change `app.js`, `engine.js`, `certificate.js`, `styles.css` or the JSON, raise the `?v=` number in `index.html`, `app.js` and `certificate.js` so that browsers fetch the new files.
 
 ## Licence
 
