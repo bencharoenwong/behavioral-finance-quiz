@@ -1,143 +1,54 @@
-# Behavioral Finance Quiz App
+# Behavioral Finance Quiz
 
-An interactive web application that teaches investors about cognitive biases and behavioral finance concepts through an engaging quiz format.
+A free training game about the biases that cost investors money. It takes about 50 minutes, needs no account, and works on phones.
 
-## Features
+**Play:** https://bencharoenwong.github.io/behavioral-finance-quiz/
 
-- **5 Educational Modules** covering 18 behavioral finance concepts
-- **Gamification** with badges, levels, and progress tracking
-- **Instant Feedback** with educational explanations for each answer
-- **Progress Persistence** using browser localStorage
-- **Responsive Design** works on desktop and mobile devices
+| Part | What players do | What it shows them |
+| --- | --- | --- |
+| Opening choices | Two gambles from Kahneman and Tversky (1979) | How their attitude to risk shifts between gains and losses |
+| Range test | Ten market facts, each as a range they are 90% sure of | How narrow "90% sure" really is |
+| Five rounds | Thirty short cases, each answered with a level of certainty | Which wrong reasons tempt them, and whether they are right as often as they are sure |
+| Trading desk | Sixteen quarters in a simulated market with known rules | Whether they sell winners more readily than losers |
+| Range test again | Ten new facts | Whether their ranges have widened |
 
-## Quick Start
+## Use it with a class
 
-### Option 1: Local Development
+1. Open **Teachers** in the menu, type a class name and copy the link. Everyone who uses the link trades the same market.
+2. Students play, then copy a code from **Report** and send it to you by whatever means you already use.
+3. Paste all the codes into **Teachers**. You get class results, the cases worth discussing and a table you can copy into a spreadsheet.
 
-1. Open a terminal in this directory
-2. Start a local web server:
-   ```bash
-   python3 -m http.server 8000
-   ```
-3. Open your browser to: `http://localhost:8000`
+The Teachers page includes a 75-minute session plan. Nothing is uploaded: progress stays in each student's browser and codes are read in yours. Codes detect damage but not cheating, so don't use them for exam marks.
 
-### Option 2: Deploy to Lovable.dev
+## Run it locally
 
-1. Go to [lovable.dev](https://lovable.dev)
-2. Create a new project
-3. Upload these files:
-   - `index.html`
-   - `styles.css`
-   - `app.js`
-   - `financial_education_game.json`
-4. Deploy and share!
-
-### Option 3: Deploy to GitHub Pages
-
-1. Create a new GitHub repository
-2. Push these files to the repository
-3. Go to Settings → Pages
-4. Select "Deploy from main branch"
-5. Your app will be live at `https://[username].github.io/[repo-name]`
-
-## File Structure
-
-```
-fin_ed_game/
-├── index.html                           # Main HTML structure
-├── styles.css                           # All styling and responsive design
-├── app.js                               # Quiz logic and state management
-├── financial_education_game.json        # Quiz content and questions
-├── CLAUDE.md                            # Development guidance
-└── README.md                            # This file
+```bash
+python3 -m http.server 8000    # then open http://localhost:8000
 ```
 
-## How It Works
+There is no build step and nothing to install.
 
-### Quiz Flow
+## Files
 
-1. **Welcome Screen** - Introduction to the five modules
-2. **Module Selection** - Choose which behavioral finance topic to study
-3. **Quiz Questions** - Answer scenario-based questions about investment decisions
-4. **Instant Feedback** - Learn about the bias and correct approach
-5. **Results** - See your score and concepts covered
-6. **Dashboard** - Track overall progress, badges, and levels
+| File | Purpose |
+| --- | --- |
+| `financial_education_game.json` | All cases, range questions, bias definitions and levels |
+| `engine.js` | Scoring, market simulation and result codes, with no page code |
+| `app.js`, `index.html`, `styles.css` | The interface |
+| `tests/` | `engine.test.mjs` checks the rules and the content; `play.mjs` plays the whole game in a browser |
+| `docs/THEORY.md` | The research behind each part, and its limits |
+| `docs/AUDIT.md` | What was wrong with the first version and what changed |
+| `docs/archive/` | Earlier planning notes |
 
-### Scoring System
+```bash
+node --test tests/*.test.mjs                 # about a second
+node tests/play.mjs http://localhost:8000/   # needs Playwright
+```
 
-- Each question awards points based on difficulty (10-20 points)
-- Module badges earned at 90%+ completion
-- Four progressive levels:
-  - **Novice Investor** (0-300 points)
-  - **Intermediate Investor** (301-700 points)
-  - **Advanced Investor** (701-1000 points)
-  - **Investment Master** (1001+ points)
+## Change the content
 
-### Data Persistence
+Edit `financial_education_game.json`. Each case has four options: one best answer and three wrong ones, each with its own feedback and, where one applies, the bias behind it. The tests check that structure, and that answer length and position give nothing away. When you change `app.js`, `engine.js`, `styles.css` or the JSON, raise the `?v=` number in `index.html` and `app.js` so that browsers fetch the new files.
 
-Progress is automatically saved to browser localStorage, so users can:
-- Close and reopen the app without losing progress
-- Retake modules to improve scores
-- Track long-term learning progress
+## Licence
 
-## Customization
-
-### Adding New Questions
-
-Edit `financial_education_game.json`:
-
-1. Add questions to a module's `questions` array
-2. Follow the existing format:
-   ```json
-   {
-     "id": "q1-5",
-     "text": "Your scenario here...",
-     "type": "multiple-choice",
-     "options": [...],
-     "correctAnswer": "a",
-     "points": 15,
-     "concepts": ["bias-name"],
-     "feedbackCorrect": "Explanation...",
-     "feedbackIncorrect": "Explanation..."
-   }
-   ```
-
-### Styling Changes
-
-Edit `styles.css` to customize:
-- Colors (search for `#667eea` and `#764ba2` for the primary gradient)
-- Fonts (update `font-family` in the `body` selector)
-- Layout and spacing
-
-### Adding New Modules
-
-1. Add module to `modules` array in JSON
-2. Define new concepts in the `concepts` object
-3. Create corresponding badge in `gamification.badges`
-
-## Browser Compatibility
-
-- Modern browsers (Chrome, Firefox, Safari, Edge)
-- Requires JavaScript enabled
-- LocalStorage support for progress tracking
-
-## Technologies Used
-
-- **HTML5** - Semantic structure
-- **CSS3** - Modern styling with gradients, flexbox, and grid
-- **Vanilla JavaScript** - No frameworks required
-- **LocalStorage API** - Client-side data persistence
-
-## Educational Approach
-
-The quiz uses research-backed behavioral finance concepts to help investors:
-- Recognize common cognitive biases
-- Understand how emotions affect investment decisions
-- Learn rational approaches to portfolio management
-- Develop awareness of psychological patterns
-
-All feedback is non-judgmental and educational, emphasizing that these biases are natural human tendencies studied extensively in behavioral economics.
-
-## License
-
-Educational use - Feel free to modify and adapt for your teaching or learning needs.
+Educational use: feel free to adapt it for your teaching. The Instrument Sans font is under the SIL Open Font License (`fonts/OFL.txt`).

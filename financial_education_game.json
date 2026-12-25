@@ -1,511 +1,1434 @@
 {
   "quizId": "behavioral-finance-quiz",
   "title": "Behavioral Finance Quiz",
-  "description": "Test your understanding of behavioral finance concepts and biases in investment decision-making",
+  "version": 2,
+  "description": "Practise financial decisions, find your own biases and learn how sure to be.",
   "modules": [
     {
       "moduleId": "module-1",
-      "title": "Cognitive Biases",
-      "description": "This module explores how fundamental cognitive biases impact your investment decision-making, especially regarding gains, losses, and prior commitments. Understanding these automatic thought patterns can help investors make more rational choices when facing financial risks and emotionally challenging situations.",
+      "title": "Cognitive biases",
+      "description": "Gains, losses and letting go",
       "questions": [
         {
           "id": "q1-1",
-          "text": "Scenario 1: Michael has two investment options:\nInvestment A: 50% chance to gain $1,500, 50% chance to gain nothing\nInvestment B: 100% chance to gain $700\nQuestion: Which would Michael likely choose?\n\nScenario 2: Now Michael faces two different options:\nInvestment C: 50% chance to lose $1,500, 50% chance to lose nothing\nInvestment D: 100% chance to lose $700\nQuestion: Which would Michael likely choose now?",
-          "type": "multiple-choice",
-          "options": [
-            {"id": "a", "text": "Investment A and Investment C"},
-            {"id": "b", "text": "Investment A and Investment D"},
-            {"id": "c", "text": "Investment B and Investment C"},
-            {"id": "d", "text": "Investment B and Investment D"}
+          "concepts": [
+            "disposition-effect"
           ],
-          "correctAnswer": "d",
-          "points": 15,
-          "concepts": ["loss-aversion"],
-          "feedbackCorrect": "The mathematically sound investor maintains consistent risk preferences regardless of whether facing gains or losses. Both scenarios have identical expected values. Michael should consider whether he's a risk-taker or risk-avoider overall, and apply that approach consistently to both gains and losses.",
-          "feedbackIncorrect": "Research in behavioral finance has identified a common pattern called loss aversion, where many investors prefer certainty when gaining but take risks to avoid losses. This natural tendency often leads to portfolio behaviors like selling winners too early while holding losing investments too long, which can impact long-term returns."
+          "text": "You need $5,000 for tuition and own two funds, each worth $5,000 today. Fund A cost you $3,500. Fund B cost you $7,000. You think their prospects are equally good. Where you live, realised gains are taxed and realised losses cut your tax bill.\n\nWhat do you sell?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Fund B, the one showing a loss",
+              "bias": null,
+              "feedback": "Prospects are equal, so tax decides it, and selling the loser lowers your bill. What you paid matters for tax and for nothing else."
+            },
+            {
+              "id": "b",
+              "text": "Fund A, to lock in the profit",
+              "bias": "disposition-effect",
+              "feedback": "It feels like banking a win, but both funds are worth $5,000 with equal prospects. Selling A only adds a tax bill."
+            },
+            {
+              "id": "c",
+              "text": "Half of each, so neither choice can be wrong",
+              "bias": "regret-aversion",
+              "feedback": "Splitting protects you from regret and costs you tax relief. The $750 gain on A uses up most of the $1,000 loss on B, leaving a $250 net loss to claim instead of $2,000."
+            },
+            {
+              "id": "d",
+              "text": "Neither: borrow until Fund B is back to $7,000",
+              "bias": "disposition-effect",
+              "feedback": "Fund B doesn't know you paid $7,000. You would pay interest to avoid making a loss official."
+            }
+          ],
+          "correctAnswer": "a",
+          "takeaway": "The price you paid is history. Unless tax is involved, it should not affect what you sell.",
+          "source": "Odean (1998), Journal of Finance: investors sold 14.8% of their available winners but only 9.8% of their losers, and the winners they sold went on to beat the losers they kept by about 3.4 points over the next year."
         },
         {
           "id": "q1-2",
-          "text": "Sarah invested $5,000 in a quantum computing ETF that's now worth $3,000 (-40%). She could:",
-          "type": "multiple-choice",
-          "options": [
-            {"id": "a", "text": "Hold until it returns to her purchase price"},
-            {"id": "b", "text": "Sell now and invest in a trending AI robotics ETF"},
-            {"id": "c", "text": "Sell 50% and keep 50%"},
-            {"id": "d", "text": "Invest more to lower her average purchase price"}
+          "concepts": [
+            "sunk-cost-fallacy"
           ],
-          "correctAnswer": ["b", "c", "d"],
-          "points": 15,
-          "concepts": ["sunk-cost-fallacy"],
-          "feedbackCorrect": "Sarah should evaluate each investment as if she were buying it today with fresh money. She should ask herself: 'If I had cash instead of this investment today, would I buy it at its current price?' If not, selling and reallocating to better opportunities is likely wiser. Her original purchase price is irrelevant to future performance.",
-          "feedbackIncorrect": "Holding investments until they reach their original purchase price reflects a common cognitive pattern that financial researchers call the sunk cost fallacy. Studies show many investors naturally feel reluctance to sell at a loss, often becoming anchored to their initial purchase price. Professional portfolio managers typically focus on future prospects rather than historical purchase prices when making holding decisions."
+          "text": "Your firm has spent $4m of a $5m budget on a trading app. A rival has just launched a better one. Finishing costs another $1m, and your best estimate is that the finished app will earn $0.6m in total.\n\nWhat do you recommend?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Stop now and spend the $1m elsewhere",
+              "bias": null,
+              "feedback": "From here, finishing means paying $1m to receive $0.6m. The $4m is gone either way."
+            },
+            {
+              "id": "b",
+              "text": "Finish it: the project is already 80% done",
+              "bias": "sunk-cost-fallacy",
+              "feedback": "How much is done tells you about the past. The remaining step still loses $0.4m."
+            },
+            {
+              "id": "c",
+              "text": "Finish it: stopping now would waste $4m",
+              "bias": "sunk-cost-fallacy",
+              "feedback": "The $4m can't be recovered by either choice. Finishing adds a further $0.4m loss to it."
+            },
+            {
+              "id": "d",
+              "text": "Pause for a year and decide when it is less painful",
+              "bias": "regret-aversion",
+              "feedback": "Waiting puts off an unpleasant moment. Nothing in the case suggests the numbers will improve."
+            }
+          ],
+          "correctAnswer": "a",
+          "takeaway": "Compare only what is still to be paid with what is still to be earned.",
+          "source": "Arkes and Blumer (1985), Organizational Behavior and Human Decision Processes."
         },
         {
           "id": "q1-3",
-          "text": "Last year, you chose a stable fund that returned 7% instead of a tech fund that returned 25%. Now you have another $10,000 to invest.\n\nWhat would most strongly influence your current investment decision?",
-          "type": "multiple-choice",
-          "options": [
-            {"id": "a", "text": "You would invest in the tech fund now to make up for missed gains"},
-            {"id": "b", "text": "You would stick with stable funds to avoid making a mistake"},
-            {"id": "c", "text": "You would research both funds' current prospects and valuations"},
-            {"id": "d", "text": "You would avoid both funds and look for a completely different investment"}
+          "concepts": [
+            "regret-aversion"
           ],
-          "correctAnswer": ["b", "c", "d"],
-          "points": 15,
-          "concepts": ["regret-aversion"],
-          "feedbackCorrect": "Investment decisions are most effective when forward-looking. The optimal approach would research both funds' current valuations and future prospects while giving minimal weight to past regrets or missed opportunities. Past performance doesn't predict future returns, and different market environments favor different types of investments. Your current investment should be based on thorough analysis of present market conditions, valuations, and your financial goals—not attempts to avoid feelings of regret about previous decisions.",
-          "feedbackIncorrect": "Choosing investments primarily to make up for missed gains reflects what behavioral finance researchers call regret aversion - a common tendency where emotions about past decisions can influence current choices. This natural pattern has been widely documented in investment behavior. Financial professionals typically recommend separating past outcomes from current decisions, focusing instead on forward-looking analysis of available options."
+          "text": "Last year you picked a broad index fund that returned 7%. The tech fund you turned down returned 25%. You now have $10,000 more to invest, and your written plan calls for the index fund. Nothing about your goals has changed.\n\nWhere does the money go?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Into the index fund, as planned",
+              "bias": null,
+              "feedback": "The plan was built around your goals, which haven't changed. One year's gap between two funds says little about the next."
+            },
+            {
+              "id": "b",
+              "text": "Into the tech fund, to make up for last year",
+              "bias": "regret-aversion",
+              "feedback": "You can't go back and earn last year's 25%. Buying now is a new bet at a new, higher price."
+            },
+            {
+              "id": "c",
+              "text": "Half in each, so you can't pick wrong again",
+              "bias": "regret-aversion",
+              "feedback": "This manages how you will feel, not what you need. It also doubles as a tech bet your plan didn't call for."
+            },
+            {
+              "id": "d",
+              "text": "Into cash until one is clearly the better choice",
+              "bias": "regret-aversion",
+              "feedback": "It is never clear in advance. Waiting for certainty is a decision to hold cash, without a reason for it."
+            }
+          ],
+          "correctAnswer": "a",
+          "takeaway": "A good decision can have a disappointing result. Fix the process only if the process was wrong.",
+          "source": "Loomes and Sugden (1982), Economic Journal; Morningstar's Mind the Gap study (2024) estimates that badly timed buying and selling cost US fund investors about 1.1 points a year."
         },
         {
           "id": "q1-4",
-          "text": "Robert's company gave him stock as a bonus five years ago. This stock has underperformed the market by 15% since then, but he's held onto all of it.\n\nWhy is Robert most likely keeping this stock?",
-          "type": "multiple-choice",
-          "options": [
-            {"id": "a", "text": "He feels loyal to his company and wants to show his support"},
-            {"id": "b", "text": "He believes the stock is currently undervalued based on his analysis of the company's financials"},
-            {"id": "c", "text": "He hasn't thought much about selling it since he got it for free"},
-            {"id": "d", "text": "He's analyzed his portfolio and determined this stock still fits his diversification strategy despite recent performance"}
+          "concepts": [
+            "endowment-bias"
           ],
-          "correctAnswer": ["b", "d"],
-          "points": 15,
-          "concepts": ["endowment-bias"],
-          "feedbackCorrect": "The optimal approach evaluates company stock objectively based on financial analysis and portfolio strategy. Robert conducting his own valuation analysis or regularly reviewing how the stock fits within his overall diversification plan demonstrates rational decision-making focused on investment merit rather than emotional attachment. Good investors consistently apply the same evaluation standards to all holdings regardless of how they were acquired.",
-          "feedbackIncorrect": "Maintaining investments primarily due to company loyalty or because they were received as gifts reflects what researchers call endowment bias - a well-documented tendency where people often place higher value on things simply because they own them. This natural pattern frequently leads investors to maintain concentrated positions in familiar companies without active evaluation. Financial advisors typically recommend periodically reviewing all holdings using the same objective criteria, regardless of their source."
+          "text": "Your employer has paid part of your bonus in its own shares for five years. They now make up 40% of your savings. If you had been paid in cash, you would have put perhaps 5% into this company.\n\nWhat do you do?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Sell down to about 5%",
+              "bias": null,
+              "feedback": "You have already said what you would buy with cash. Holding 40% is choosing to buy eight times that amount."
+            },
+            {
+              "id": "b",
+              "text": "Keep them: selling would feel like giving something up",
+              "bias": "endowment-bias",
+              "feedback": "Owning something makes it feel worth more than you would pay for it. At today's price you would buy 5%, not 40%."
+            },
+            {
+              "id": "c",
+              "text": "Keep them: you know this company from the inside",
+              "bias": "overconfidence-bias",
+              "feedback": "Familiarity feels like information. And if the firm struggles, your job and your savings go together."
+            },
+            {
+              "id": "d",
+              "text": "Keep them until they catch up with the market",
+              "bias": "disposition-effect",
+              "feedback": "The shares owe you nothing. The question is whether you want 40% of your savings here from today."
+            }
+          ],
+          "correctAnswer": "a",
+          "takeaway": "Swap test: if you held cash instead, would you buy this, and this much of it?",
+          "source": "Kahneman, Knetsch and Thaler (1990), Journal of Political Economy. On employer shares, Benartzi (2001), Journal of Finance, found that how much staff put into them did not predict how they performed."
+        },
+        {
+          "id": "q1-5",
+          "concepts": [
+            "loss-aversion"
+          ],
+          "text": "You are 30 and investing for retirement. You check your account every day, and the red days upset you so much that you are thinking of moving to cash. Your job, goals and savings rate haven't changed.\n\nWhat helps most?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Keep the mix and check a few times a year",
+              "bias": null,
+              "feedback": "Over a day, shares fall nearly as often as they rise. Over longer stretches losses are rarer, so looking less often removes pain that carries no information."
+            },
+            {
+              "id": "b",
+              "text": "Move to cash until markets calm down",
+              "bias": "loss-aversion",
+              "feedback": "This swaps a feeling today for lower expected growth over 35 years. Calm is also only visible afterwards."
+            },
+            {
+              "id": "c",
+              "text": "Sell half, then buy back after it recovers",
+              "bias": "loss-aversion",
+              "feedback": "That is a plan to sell low and buy high."
+            },
+            {
+              "id": "d",
+              "text": "Set price alerts so you can react faster",
+              "bias": "loss-aversion",
+              "feedback": "More frequent signals mean more small losses to feel, and more chances to act on them."
+            }
+          ],
+          "correctAnswer": "a",
+          "takeaway": "How often you look changes how risky an investment feels, not how risky it is.",
+          "source": "Benartzi and Thaler (1995) and Thaler, Tversky, Kahneman and Schwartz (1997), Quarterly Journal of Economics: people shown results most often took the least risk and earned the least. This is called myopic loss aversion. It was a laboratory result: a one-year study with real funds (Beshears and others, 2017) did not find the same effect."
+        },
+        {
+          "id": "q1-6",
+          "concepts": [
+            "over-diagnosis"
+          ],
+          "text": "You bought a share at $50. It is now $35, along with the rest of its sector, after interest rates rose. You redo your valuation from scratch and get about $55. It is 3% of your portfolio, and you would happily buy it today at $35.\n\nA friend says you are only holding because you can't face the loss. Are they right?",
+          "options": [
+            {
+              "id": "a",
+              "text": "No. You would buy it today, and that is the test",
+              "bias": null,
+              "feedback": "You revalued it from scratch, sized it sensibly and would buy it today. Your purchase price played no part."
+            },
+            {
+              "id": "b",
+              "text": "Yes. Holding a loser is the disposition effect",
+              "bias": "over-diagnosis",
+              "feedback": "The bias is holding because it is a loser. Holding for a fresh, forward-looking reason isn't one."
+            },
+            {
+              "id": "c",
+              "text": "Yes. Any share down 30% should be sold",
+              "bias": "anchoring-bias",
+              "feedback": "A 30% rule fixes on your purchase price, a reference point that says nothing about value."
+            },
+            {
+              "id": "d",
+              "text": "No, and you should double up to cut your average cost",
+              "bias": "anchoring-bias",
+              "feedback": "Average cost is another way of fixing on what you paid. Buying more needs its own case, including how much risk you want in one share."
+            }
+          ],
+          "correctAnswer": "a",
+          "takeaway": "A losing position isn't evidence of bias. A bad reason for keeping it is.",
+          "source": "Compare Odean (1998), who tests and rejects several rational explanations before calling the pattern a bias.",
+          "soundDecision": true
         }
       ]
     },
     {
       "moduleId": "module-2",
-      "title": "Information Processing Biases",
-      "description": "This module examines how investors interpret, filter, and react to financial information, often in ways that reinforce existing beliefs. Recognizing these information processing patterns can help you develop a more balanced approach to evaluating investment data and market news.",
+      "title": "Information processing biases",
+      "description": "Reading the evidence fairly",
       "questions": [
         {
           "id": "q2-1",
-          "text": "Emma bought a tech stock at $80 that's now at $65. After seeing the price drop, which of these actions would she MOST likely take?",
-          "type": "multiple-choice",
-          "options": [
-            {"id": "a", "text": "Seek analyst reports and articles highlighting the company's future potential"},
-            {"id": "b", "text": "Review both positive analyst reports and negative earnings data to reassess the company"},
-            {"id": "c", "text": "Focus on messages in investment forums from others who are still bullish on the stock"},
-            {"id": "d", "text": "Examine why her original investment thesis might have been incorrect or incomplete"}
+          "concepts": [
+            "confirmation-bias"
           ],
-          "correctAnswer": ["b", "d"],
-          "points": 15,
-          "concepts": ["confirmation-bias"],
-          "feedbackCorrect": "The optimal approach is to review balanced information from multiple sources or actively examine potential flaws in the original thesis. Professional investors regularly challenge their own assumptions by asking 'What would make me change my mind about this investment?' When a stock drops significantly, they investigate both bull and bear arguments with equal attention, ensuring decisions are based on comprehensive analysis rather than selective information.",
-          "feedbackIncorrect": "Seeking primarily positive information after an investment declines reflects a common cognitive pattern that behavioral researchers call confirmation bias. Studies show that many investors naturally search for information that supports their existing views while paying less attention to contradictory evidence. This widely documented tendency can make it more challenging to adjust investment strategies when market conditions or company fundamentals change. Professional analysts often deliberately seek opposing viewpoints to strengthen their analysis."
+          "text": "You bought a tech share at $80 and it is now $65. You have one free hour to look into it.\n\nWhat is the best use of that hour?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Read a short seller's case against it",
+              "bias": null,
+              "feedback": "You already know the case for it. The strongest opposing argument is where an hour can change your mind."
+            },
+            {
+              "id": "b",
+              "text": "Read an investor forum for holders of the share",
+              "bias": "confirmation-bias",
+              "feedback": "Everyone there made the same choice you did. You will come away more confident and no better informed."
+            },
+            {
+              "id": "c",
+              "text": "Re-read the bullish articles that led you to buy it",
+              "bias": "confirmation-bias",
+              "feedback": "You already agree with them, and they were written before the fall. They can't tell you what has changed."
+            },
+            {
+              "id": "d",
+              "text": "Read the chief executive's letter to shareholders",
+              "bias": "confirmation-bias",
+              "feedback": "Useful at times, but it is written to reassure. It is unlikely to contain the best reason to sell."
+            }
+          ],
+          "correctAnswer": "a",
+          "takeaway": "Before you look anything up, write down what would change your mind.",
+          "source": "Park and others (2013), Information Systems Research: message-board users favoured posts that agreed with them, and those who did so most were also more overconfident."
         },
         {
           "id": "q2-2",
-          "text": "You're considering an investment opportunity. Two financial advisors present the same data in different ways:\n\nAdvisor A says: 'This investment strategy has beaten the market in 65% of 3-year periods.'\n\nAdvisor B says: 'This investment strategy has underperformed the market in 35% of 3-year periods.'\n\nWhich presentation would make you more interested in the investment?",
-          "type": "multiple-choice",
-          "options": [
-            {"id": "a", "text": "Advisor A's description makes me much more interested"},
-            {"id": "b", "text": "Advisor B's description gives me a better understanding of the risks"},
-            {"id": "c", "text": "Both descriptions affect me equally"}
+          "concepts": [
+            "framing-bias"
           ],
-          "correctAnswer": "c",
-          "points": 10,
-          "concepts": ["framing-bias"],
-          "feedbackCorrect": "This approach recognizes that both statements mathematically contain identical information (65% success = 35% failure). Effective investors develop the habit of examining both positive and negative frames when evaluating opportunities. Considering both success rates and failure rates, returns and potential drawdowns, helps form a more complete picture. This balanced perspective often leads to more consistent decisions based on substance rather than presentation style.",
-          "feedbackIncorrect": "This response illustrates how framing bias can influence investment decisions. Research shows that many investors respond differently to the same information depending on whether it's presented positively (success rates) or negatively (failure rates). Being aware of how presentation affects our judgment can help us focus more on the underlying facts when making investment decisions."
+          "text": "Two advisers each recommend a fund.\n\nAdviser A: \"It beat the market in 65% of three-year periods.\"\nAdviser B: \"It lagged the market in 35% of three-year periods.\"\n\nWhich fund looks better?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Neither: ask both by how much, after fees",
+              "bias": null,
+              "feedback": "The two sentences say the same thing. What is missing is the size of the wins and losses, and what you pay."
+            },
+            {
+              "id": "b",
+              "text": "A's fund, because it wins nearly two-thirds of the time",
+              "bias": "framing-bias",
+              "feedback": "B's fund does too. Only the wording is different."
+            },
+            {
+              "id": "c",
+              "text": "B's fund, because the adviser is upfront about risk",
+              "bias": "framing-bias",
+              "feedback": "You may prefer the adviser, but the record is identical. Candour doesn't make a fund safer."
+            },
+            {
+              "id": "d",
+              "text": "Half in each, to spread the risk",
+              "bias": "false-diversification",
+              "feedback": "Nothing here tells you the funds hold different things, only that their records match."
+            }
+          ],
+          "correctAnswer": "a",
+          "takeaway": "Turn every claim around. If your reaction changes, the wording was doing the work.",
+          "source": "Tversky and Kahneman (1981), Science, on framing in general. This kind, one trait described in two ways, is attribute framing: Levin, Schneider and Gaeth (1998), Organizational Behavior and Human Decision Processes."
         },
         {
           "id": "q2-3",
-          "text": "Looking back to January 2022, three options were available:\n\nTechnology growth stocks (had returned 25%+ annually in 2020-2021)\n\nEnergy sector stocks (had underperformed for several years)\n\nTreasury bonds and dividend stocks\n\nBy December 2022, tech stocks declined 30%, energy gained 40%, and bonds/dividend stocks lost 5%.\n\nHow predictable do you think these results were?",
-          "type": "multiple-choice",
-          "options": [
-            {"id": "a", "text": "80% - 100%"},
-            {"id": "b", "text": "50%-79%"},
-            {"id": "c", "text": "20%-49%"},
-            {"id": "d", "text": "0%-19%"}
+          "concepts": [
+            "hindsight-bias"
           ],
-          "correctAnswer": ["c", "d"],
-          "points": 15,
-          "concepts": ["hindsight-bias"],
-          "feedbackCorrect": "This perspective aligns with market reality. Historical data shows that even professional analysts rarely predict major sector rotations with consistency. Many successful long-term investors focus less on market timing and more on maintaining diversification across different asset classes that respond differently to various economic conditions.",
-          "feedbackIncorrect": "Market events often appear more predictable in retrospect than they actually were at the time. Research in behavioral finance shows that knowing outcomes can unconsciously influence how we view past uncertainty. This common cognitive pattern can sometimes lead investors to develop overconfidence in their ability to forecast future market movements."
+          "text": "In 2022, US energy shares returned about +66%, the S&P 500 about -18% and US bonds about -13%. In January 2023 a commentator writes: \"It was obvious. Anyone could see rates were going to rise.\"\n\nHow do you judge the claim?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Find what they published in January 2022",
+              "bias": null,
+              "feedback": "A forecast counts only if it was made beforehand. This is the one check that can separate foresight from storytelling."
+            },
+            {
+              "id": "b",
+              "text": "They're right: the warning signs were all there",
+              "bias": "hindsight-bias",
+              "feedback": "So were signs pointing the other way. Once you know the outcome, the right clues stand out."
+            },
+            {
+              "id": "c",
+              "text": "Follow them: the explanation is so clear",
+              "bias": "hindsight-bias",
+              "feedback": "Explaining the past is much easier than predicting it. A clear story isn't a track record."
+            },
+            {
+              "id": "d",
+              "text": "Move into energy shares before the rest do",
+              "bias": "recency-bias",
+              "feedback": "This chases the year that has just ended. The claim, true or not, says nothing about next year."
+            }
+          ],
+          "correctAnswer": "a",
+          "takeaway": "If it was obvious, someone should be able to show you what they wrote at the time.",
+          "source": "Fischhoff (1975), Journal of Experimental Psychology. Returns: S&P Dow Jones Indices; Bloomberg US Aggregate Bond Index."
         },
         {
           "id": "q2-4",
-          "text": "David's investment performance vs. market index:\n\nYear 1: David +15%, Market +12%\n\nYear 2: David +8%, Market +22%\n\nYear 3: David +18%, Market +9%\n\nHow would David likely explain these results?",
-          "type": "multiple-choice",
-          "options": [
-            {"id": "a", "text": "When he outperformed, it was due to his skill; when he underperformed, it was bad market conditions"},
-            {"id": "b", "text": "His strategy seems to work better in certain market environments than others"},
-            {"id": "c", "text": "Both good and bad results were likely influenced by his decisions and market factors"},
-            {"id": "d", "text": "He needs more data to determine whether his performance is due to skill or market conditions"}
+          "concepts": [
+            "self-attribution-bias"
           ],
-          "correctAnswer": ["b", "c", "d"],
-          "points": 15,
-          "concepts": ["self-attribution-bias"],
-          "feedbackCorrect": "A balanced approach recognizes that both David's decisions and market conditions impact all outcomes. Understanding that his strategy may work better in certain environments, acknowledging the mix of skill and luck, and requiring more data before drawing conclusions all represent more rational, unbiased thinking.",
-          "feedbackIncorrect": "When David attributes outperformance to his skill while blaming underperformance on market conditions, he's demonstrating what behavioral finance calls self-attribution bias. This common pattern can make it more difficult to learn from investment mistakes and may lead to overconfidence in future decisions. Recognizing this tendency is an important step toward more balanced investment analysis."
+          "text": "You pick your own shares. Your returns against the market:\n\nYear 1: you +15%, market +12%\nYear 2: you +8%, market +22%\nYear 3: you +18%, market +9%\n\nWhat do you conclude about yourself as an investor?",
+          "options": [
+            {
+              "id": "a",
+              "text": "I'm slightly behind, and it's too soon to judge",
+              "bias": null,
+              "feedback": "Compounded, you made about 46.6% and the market 48.9%. Three years is far too short to tell skill from luck in either direction."
+            },
+            {
+              "id": "b",
+              "text": "I won two years out of three, so I have skill",
+              "bias": "small-numbers",
+              "feedback": "Winning more years isn't winning more money. The one bad year outweighed both good ones, and three years is a very small sample."
+            },
+            {
+              "id": "c",
+              "text": "Year 2 was bad luck. My real skill shows in years 1 and 3",
+              "bias": "self-attribution-bias",
+              "feedback": "If the bad year was luck, the good ones may have been too. Crediting wins to skill and losses to luck hides what there is to learn."
+            },
+            {
+              "id": "d",
+              "text": "I'm behind, which proves I have no skill",
+              "bias": "small-numbers",
+              "feedback": "Three years can't prove that either. A small gap over a short time is mostly noise."
+            }
+          ],
+          "correctAnswer": "a",
+          "takeaway": "Compound the returns, compare with a benchmark, and judge good years as harshly as bad ones.",
+          "source": "Gervais and Odean (2001), Review of Financial Studies: a model of how taking too much credit for success makes traders overconfident."
+        },
+        {
+          "id": "q2-5",
+          "concepts": [
+            "exponential-growth-bias"
+          ],
+          "text": "Two funds track the same index. One charges 0.1% a year, the other 1.1%. You will hold for 40 years, and the index is expected to return 7% a year before fees.\n\nHow much does the choice matter?",
+          "options": [
+            {
+              "id": "a",
+              "text": "A great deal: roughly a third of your final balance",
+              "bias": null,
+              "feedback": "The dearer fund leaves you with about 31% less after 40 years. A small yearly cost compounds just as returns do."
+            },
+            {
+              "id": "b",
+              "text": "Very little: 1% is tiny next to 7%",
+              "bias": "exponential-growth-bias",
+              "feedback": "In one year, yes. Over 40 it compounds, just as returns do, and most people underestimate by how much."
+            },
+            {
+              "id": "c",
+              "text": "It favours the dearer fund: you get what you pay for",
+              "bias": null,
+              "feedback": "Price is often a fair clue to quality, but not here. Both track the same index, so there is nothing extra to buy."
+            },
+            {
+              "id": "d",
+              "text": "It doesn't if you hold both and average the cost",
+              "bias": "false-diversification",
+              "feedback": "Two funds with the same holdings spread no risk. You would simply pay the high fee on half your money."
+            }
+          ],
+          "correctAnswer": "a",
+          "takeaway": "Convert yearly percentages into money at the end date.",
+          "source": "Calculation: 1 - (1.059 / 1.069)^40 = 31%. On misjudging compound growth: Stango and Zinman (2009), Journal of Finance."
+        },
+        {
+          "id": "q2-6",
+          "concepts": [
+            "over-diagnosis"
+          ],
+          "text": "You own a share, and you check reports for and against it equally closely. In a critical one you find that its main argument counts the same debt two times. Corrected, the numbers support your original view, so you keep the share.\n\nIs this confirmation bias?",
+          "options": [
+            {
+              "id": "a",
+              "text": "No. You tested the criticism and it failed",
+              "bias": null,
+              "feedback": "You found a specific, checkable error, and you hold favourable reports to the same standard. That second part matters: bias often shows up as checking only the reports we dislike."
+            },
+            {
+              "id": "b",
+              "text": "Yes. You rejected evidence you didn't like",
+              "bias": "over-diagnosis",
+              "feedback": "You rejected it because it was wrong, and you can show where. Disliking it wasn't the reason."
+            },
+            {
+              "id": "c",
+              "text": "Yes. A balanced investor would have sold half",
+              "bias": "over-diagnosis",
+              "feedback": "Balance means weighing evidence fairly. It doesn't mean giving a mistaken argument half the vote."
+            },
+            {
+              "id": "d",
+              "text": "It depends on whether the share now goes up",
+              "bias": "outcome-bias",
+              "feedback": "The result can't change how well you reasoned. Good reasoning loses money at times, and poor reasoning makes it."
+            }
+          ],
+          "correctAnswer": "a",
+          "takeaway": "Be as strict with evidence you like as with evidence you don't.",
+          "source": "Nickerson (1998), Review of General Psychology, reviews confirmation bias. Lord, Ross and Lepper (1979), Journal of Personality and Social Psychology, showed people checking unwelcome studies more harshly than welcome ones.",
+          "soundDecision": true
         }
       ]
     },
     {
       "moduleId": "module-3",
-      "title": "Prediction and Trend Biases",
-      "description": "This module investigates how investors attempt to forecast market movements and respond to emerging trends, frequently with unrealistic confidence. Learning to identify these predictive tendencies helps investors maintain perspective when markets exhibit dramatic short-term movements.",
+      "title": "Prediction and trend biases",
+      "description": "Forecasts, crowds and headlines",
       "questions": [
         {
           "id": "q3-1",
-          "text": "Stock market returns:\n\n20X3: +18%\n\n20X4: +22%\n\nCurrent year 20X5: +15% so far\n\nWhat do you expect for market returns next year (20X6)?",
-          "type": "multiple-choice",
-          "options": [
-            {"id": "a", "text": "15-25% (similar to recent years)"},
-            {"id": "b", "text": "8-12% (long-term average)"},
-            {"id": "c", "text": "0-5% (below average)"},
-            {"id": "d", "text": "-5% to -15% (market correction)"},
-            {"id": "e", "text": "You have no specific expectation as market returns are unpredictable"}
+          "concepts": [
+            "recency-bias"
           ],
-          "correctAnswer": ["b", "c", "d", "e"],
-          "points": 20,
-          "concepts": ["recency-bias"],
-          "feedbackCorrect": "The most rational responses acknowledge the long-term historical average of market returns, demonstrate an understanding that markets tend to revert to the mean over time, show awareness that markets are cyclical, and recognize market unpredictability in the short term. Investment decisions based on realistic expectations tend to produce better long-term results than those based on recent performance. The best investors prepare for multiple scenarios rather than betting on the continuation of recent trends.",
-          "feedbackIncorrect": "Selecting '15-25%' suggests a pattern of recency bias, where recent performance is given more weight in forecasting. This is a common cognitive tendency among investors. Research shows that after several strong years, many people naturally develop expectations based on recent patterns, which can sometimes lead to taking on more risk than intended."
+          "text": "The market has returned +18%, +22% and +15% over three years. You need an assumption for next year.\n\nWhich is the most sensible?",
+          "options": [
+            {
+              "id": "a",
+              "text": "A wide range, with a real chance of a loss",
+              "bias": null,
+              "feedback": "The long-run average for US shares is about 10% a year, but single years vary enormously. About one calendar year in four since 1928 has been negative."
+            },
+            {
+              "id": "b",
+              "text": "15% to 25%, in line with recent years",
+              "bias": "recency-bias",
+              "feedback": "Three good years feel like a pattern. They tell you very little about the fourth."
+            },
+            {
+              "id": "c",
+              "text": "A fall, because one is overdue",
+              "bias": "gamblers-fallacy",
+              "feedback": "Markets don't keep count. Falls come, but not on a schedule set by the last three years."
+            },
+            {
+              "id": "d",
+              "text": "8% to 12%, close to the long-run average",
+              "bias": "overconfidence-bias",
+              "feedback": "The average is sound, but the range is far too tight. Only 4 of the 97 calendar years from 1928 to 2024 landed in it."
+            }
+          ],
+          "correctAnswer": "a",
+          "takeaway": "The average year is about 10%. Almost no year is average.",
+          "source": "S&P 500 total returns 1928 to 2024, Damodaran (NYU Stern). On extrapolation: Greenwood and Shleifer (2014), Review of Financial Studies."
         },
         {
           "id": "q3-2",
-          "text": "Jennifer is asked to estimate the S&P 500's value one year from now (currently at 5,000). Which range is she likely to be 90% confident will contain the index value?",
-          "type": "multiple-choice",
-          "options": [
-            {"id": "a", "text": "4,999 - 5,001 (±0.02%)"},
-            {"id": "b", "text": "4,500 - 5,500 (±10%)"},
-            {"id": "c", "text": "3,500 - 6,500 (±30%)"},
-            {"id": "d", "text": "4,000 - 6,000 (±20%)"}
+          "concepts": [
+            "overconfidence-bias"
           ],
-          "correctAnswer": ["c", "d"],
-          "points": 15,
-          "concepts": ["overconfidence-bias"],
-          "feedbackCorrect": "Jennifer selected an appropriately calibrated range. Historical data shows that a ±20% range more realistically captures market uncertainty over a one-year period. This balanced perspective helps her make better risk-management decisions and creates more realistic expectations about market volatility.",
-          "feedbackIncorrect": "If Jennifer chose a narrow range (like ±0.02% or ±10%), this reflects a common tendency to underestimate market uncertainty that researchers have documented extensively. Historical data shows markets frequently move more than ±10% in a year. Understanding typical market volatility helps investors set more realistic expectations and often leads to improved diversification strategies."
+          "text": "Jennifer wants a range for next year's S&P 500 total return that she can be about 90% sure of.\n\nWhich range fits the historical record?",
+          "options": [
+            {
+              "id": "a",
+              "text": "-25% to +45%",
+              "bias": null,
+              "feedback": "From 1928 to 2024, 89 of 97 calendar years fell inside this range: 92%. It looks uselessly wide, and that is the lesson."
+            },
+            {
+              "id": "b",
+              "text": "+5% to +15%",
+              "bias": "overconfidence-bias",
+              "feedback": "This covers only 17 of those 97 years, or 18%. It describes a typical guess, not a typical year."
+            },
+            {
+              "id": "c",
+              "text": "-10% to +30%",
+              "bias": "overconfidence-bias",
+              "feedback": "Reasonable-looking, but it covers 69% of years. It would miss nearly one year in three."
+            },
+            {
+              "id": "d",
+              "text": "No range is possible: returns are random",
+              "bias": null,
+              "feedback": "You can't predict the number, but you can describe how much it varies. That is what risk planning needs."
+            }
+          ],
+          "correctAnswer": "a",
+          "takeaway": "If your 90% range feels comfortable, it is probably too narrow.",
+          "source": "Ben-David, Graham and Harvey (2013), Quarterly Journal of Economics: finance chiefs' 80% ranges for the S&P 500 contained the result only 36% of the time. Range counts from Damodaran (NYU Stern)."
         },
         {
           "id": "q3-3",
-          "text": "A cryptocurrency has risen 350% in the past three months. Everyone's talking about it. Carlos didn't invest earlier.\n\nWhich of these best describes his likely response?",
-          "type": "multiple-choice",
-          "options": [
-            {"id": "a", "text": "He would invest a significant amount immediately to avoid missing further gains"},
-            {"id": "b", "text": "He would research the cryptocurrency thoroughly first, then decide whether to invest a moderate amount"},
-            {"id": "c", "text": "He would invest a small test amount now while continuing to research"}
+          "concepts": [
+            "herd-mentality"
           ],
-          "correctAnswer": ["b", "c"],
-          "points": 15,
-          "concepts": ["herd-mentality", "fomo"],
-          "feedbackCorrect": "Carlos' measured approach shows resistance to FOMO. By prioritizing understanding before investing, he's less likely to chase performance and more likely to make rational decisions based on value rather than social pressure.",
-          "feedbackIncorrect": "Investing a significant amount immediately after dramatic price increases often reflects what behavioral finance calls FOMO (Fear Of Missing Out). Research shows that investments made primarily due to recent dramatic price movements rather than fundamental analysis have historically tended to occur closer to market peaks. Many experienced investors develop strategies to evaluate assets based on intrinsic value rather than recent performance."
+          "text": "A cryptocurrency has risen 350% in three months and it is all your friends talk about. You can't say what it should be worth, or why today's price is too low.\n\nWhat do you do?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Stay out until you can explain why it's cheap",
+              "bias": null,
+              "feedback": "Without a view on value, the only reason to buy is that it went up and others own it."
+            },
+            {
+              "id": "b",
+              "text": "Put in a large sum before it rises further",
+              "bias": "herd-mentality",
+              "feedback": "The rise has already happened, and to other people. You would be paying today's price, not theirs."
+            },
+            {
+              "id": "c",
+              "text": "Put in a little so that you're not left out",
+              "bias": "herd-mentality",
+              "feedback": "A small stake limits the damage, which is something. But the reason for buying is still the fear of missing out."
+            },
+            {
+              "id": "d",
+              "text": "Bet against it: after 350% it has to crash",
+              "bias": "gamblers-fallacy",
+              "feedback": "Sharp rises do make a crash more likely, but not certain, and they don't tell you when. Short sellers can lose far more than they put in while they wait."
+            }
+          ],
+          "correctAnswer": "a",
+          "takeaway": "\"It's going up\" describes the past. A reason to buy has to be about the future.",
+          "source": "Barber and Odean (2008), Review of Financial Studies: individual investors are net buyers of shares that grab attention. Attention is one route to crowd buying. On crashes after sharp rises: Greenwood, Shleifer and You (2019), Journal of Financial Economics."
         },
         {
           "id": "q3-4",
-          "text": "You just read an article about a sudden 15% drop in several technology stocks due to disappointing earnings reports.\n\nOn a scale of 1-5, how likely do you think it is that technology stocks overall will drop significantly in the next month?",
-          "type": "multiple-choice",
-          "options": [
-            {"id": "a", "text": "Extremely Unlikely"},
-            {"id": "b", "text": "Unlikely"},
-            {"id": "c", "text": "Neutral"},
-            {"id": "d", "text": "Likely"},
-            {"id": "e", "text": "Extremely Likely"}
+          "concepts": [
+            "availability-bias"
           ],
-          "correctAnswer": ["a", "b", "c"],
-          "points": 15,
-          "concepts": ["availability-bias"],
-          "feedbackCorrect": "Your moderate rating shows resistance to availability bias. You recognize that while specific companies faced challenges, individual news stories don't necessarily predict short-term sector performance. This balanced perspective helps maintain consistent investment strategies despite news volatility.",
-          "feedbackIncorrect": "A rating of 'Likely' or 'Extremely Likely' often reflects the influence of recent, vivid information on risk assessment - a pattern that behavioral economists call availability bias. Research shows that dramatic news stories can make similar future events seem more probable in our minds, even when statistical probabilities haven't significantly changed. Being aware of this common pattern helps many investors maintain focus on longer-term fundamentals rather than reacting to headlines."
+          "text": "You own a global index fund. This morning's front page: several tech companies fell 15% in a day after poor results. You feel uneasy about your fund.\n\nWhat comes first?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Look up how often falls like this happen",
+              "bias": null,
+              "feedback": "Now you can tell unusual from merely vivid. Single-share drops after results are common, and your fund was built to absorb them."
+            },
+            {
+              "id": "b",
+              "text": "Sell the fund before the fall spreads",
+              "bias": "availability-bias",
+              "feedback": "The story makes a wider fall feel likely. It hasn't told you how likely."
+            },
+            {
+              "id": "c",
+              "text": "Buy protection now, whatever it costs",
+              "bias": "availability-bias",
+              "feedback": "Insurance is dearest when everyone has just been frightened. Price matters even when you're worried."
+            },
+            {
+              "id": "d",
+              "text": "Buy those tech shares: big drops always bounce",
+              "bias": "gamblers-fallacy",
+              "feedback": "Some do and some never recover. A drop alone doesn't make a share cheap."
+            }
+          ],
+          "correctAnswer": "a",
+          "takeaway": "News tells you what happened, not how often it happens.",
+          "source": "Tversky and Kahneman (1973), Cognitive Psychology."
+        },
+        {
+          "id": "q3-5",
+          "concepts": [
+            "overconfidence-bias"
+          ],
+          "text": "Priya researches every trade and made 40 of them this year. After costs she trailed a simple index fund by 4 points. It was much the same last year.\n\nWhat change is most likely to help?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Trade far less, and index most of the money",
+              "bias": null,
+              "feedback": "Costs are certain and her edge hasn't shown up in two years. Fewer trades is the one change sure to save money."
+            },
+            {
+              "id": "b",
+              "text": "Research harder and act on more ideas",
+              "bias": "overconfidence-bias",
+              "feedback": "More trades means more costs. Effort isn't the thing that is missing."
+            },
+            {
+              "id": "c",
+              "text": "Pay for faster data and better charts",
+              "bias": "overconfidence-bias",
+              "feedback": "Better tools raise confidence and costs. She would be competing with firms that have faster ones."
+            },
+            {
+              "id": "d",
+              "text": "Copy whichever strategy did best this year",
+              "bias": "recency-bias",
+              "feedback": "One good year is mostly luck, and by now the price reflects it."
+            }
+          ],
+          "correctAnswer": "a",
+          "takeaway": "Activity feels like control. What it reliably produces is cost.",
+          "source": "Barber and Odean (2000), Journal of Finance: from 1991 to 1996 the households that traded most earned 11.4% a year while the market returned 17.9%."
+        },
+        {
+          "id": "q3-6",
+          "concepts": [
+            "over-diagnosis"
+          ],
+          "text": "Nearly everyone in your year group puts their pension into a low-cost global index fund. You compare fees, diversification and the evidence on stock picking, and then do the same.\n\nIs this herding?",
+          "options": [
+            {
+              "id": "a",
+              "text": "No. Your reasons don't depend on the crowd",
+              "bias": null,
+              "feedback": "If everyone else sold tomorrow, low fees and wide diversification would still be good reasons."
+            },
+            {
+              "id": "b",
+              "text": "Yes. You are doing what everyone else is doing",
+              "bias": "over-diagnosis",
+              "feedback": "Herding is copying because others do it. Reaching the same answer by your own route isn't."
+            },
+            {
+              "id": "c",
+              "text": "Yes. Independent thinkers hold something different",
+              "bias": null,
+              "feedback": "Being different isn't being right. Differing for its own sake lets the crowd decide for you too."
+            },
+            {
+              "id": "d",
+              "text": "Only if the fund has done badly lately",
+              "bias": "outcome-bias",
+              "feedback": "Recent results can't turn a well-reasoned choice into a poor one."
+            }
+          ],
+          "correctAnswer": "a",
+          "takeaway": "Ask whether your reason survives if nobody else is doing it.",
+          "source": "Bikhchandani and Sharma (2001), IMF Staff Papers, separate intentional herding from \"spurious\" herding, where people facing the same facts reach the same decision.",
+          "soundDecision": true
         }
       ]
     },
     {
       "moduleId": "module-4",
-      "title": "Money Management Biases",
-      "description": "This module explores how psychological factors influence the way investors categorize, value, and manage their financial resources. Understanding these mental accounting patterns can lead to more consistent treatment of investment assets regardless of their source or current status.",
+      "title": "Money management biases",
+      "description": "Labels, anchors and good intentions",
       "questions": [
         {
           "id": "q4-1",
-          "text": "Maria receives $5,000 from an unexpected lottery winnings. Which approaches would demonstrate rational financial behavior? (Select all that apply)",
-          "type": "multiple-choice",
-          "options": [
-            {"id": "a", "text": "Invest it following her standard investment allocation, just like she does with her monthly savings"},
-            {"id": "b", "text": "Pay down her highest-interest debt first, since that offers the best financial return"},
-            {"id": "c", "text": "Use it for a vacation or luxury purchase since it's 'extra money' she wasn't expecting"},
-            {"id": "d", "text": "Set it aside in her emergency fund to increase her financial security"}
+          "concepts": [
+            "mental-accounting"
           ],
-          "correctAnswer": ["a", "b", "d"],
-          "points": 15,
-          "concepts": ["mental-accounting"],
-          "feedbackCorrect": "Maria is approaching this windfall objectively, allocating it based on her overall financial priorities rather than treating it as separate from her regular money. This consistent approach typically leads to better long-term financial outcomes by focusing on what delivers the most value, regardless of the money's source.",
-          "feedbackIncorrect": "Using unexpected money for luxury purchases illustrates what financial researchers call mental accounting - a common tendency to categorize money differently based on its source. Studies show many people naturally treat windfall gains as separate from regular income, often allowing more flexible spending rules for 'extra' money. Financial experts typically recommend evaluating all available funds based on the same criteria, regardless of how they were acquired."
+          "text": "Maria wins $5,000. She owes $5,000 on a credit card at 22%, and she already has three months of expenses saved in an account paying 3%.\n\nWhat is the best use of the money?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Pay off the credit card, all $5,000 of it",
+              "bias": null,
+              "feedback": "That is a guaranteed 22% a year. Nothing else here comes close."
+            },
+            {
+              "id": "b",
+              "text": "Take a holiday: it's money she never expected",
+              "bias": "mental-accounting",
+              "feedback": "It spends like any other $5,000. If she would clear the card from her salary, she should clear it from a prize."
+            },
+            {
+              "id": "c",
+              "text": "Add it to savings and keep that pot growing",
+              "bias": "mental-accounting",
+              "feedback": "Earning 3% while paying 22% costs about $950 a year. Keeping the pots apart hides it."
+            },
+            {
+              "id": "d",
+              "text": "Buy a risky share: it isn't really her money",
+              "bias": "mental-accounting",
+              "feedback": "This is the \"house money\" effect. It became her money when she won it."
+            }
+          ],
+          "correctAnswer": "a",
+          "takeaway": "Money has no memory. Ask what the next dollar does best.",
+          "source": "Thaler (1999), Journal of Behavioral Decision Making. In Milkman and Beshears (2009), shoppers using a $10-off coupon spent $1.59 more on groceries."
         },
         {
           "id": "q4-2",
-          "text": "Scenario: A stock you're tracking:\n\nAll-time high: $85 (2 years ago)\n\nRecent low: $32 (3 months ago)\n\nCurrent price: $48\n\nAnalysts' target: $55\n\nWhat price would you consider a good entry point?",
-          "type": "range",
+          "concepts": [
+            "anchoring-bias"
+          ],
+          "text": "A share trades at $48. Its high was $85, its recent low was $22 and analysts' average target is $55. You have valued the company carefully from its cash flows and get about $40.\n\nWhat do you do?",
           "options": [
-            {"id": "a", "text": "$48-$55", "description": "Current price or higher"}
+            {
+              "id": "a",
+              "text": "Don't buy at $48: it costs more than you think it's worth",
+              "bias": null,
+              "feedback": "You think it is worth $40. The other three numbers don't change what the company earns."
+            },
+            {
+              "id": "b",
+              "text": "Buy: it is 44% below its high",
+              "bias": "anchoring-bias",
+              "feedback": "The high tells you what someone once paid. It might have been far too much."
+            },
+            {
+              "id": "c",
+              "text": "Buy: analysts say $55",
+              "bias": "anchoring-bias",
+              "feedback": "Their target is worth checking your work against. But you did the work, and nothing here says where you went wrong."
+            },
+            {
+              "id": "d",
+              "text": "Buy only if it returns to its low of $22",
+              "bias": "anchoring-bias",
+              "feedback": "Your own estimate says anything well below $40 is attractive. Holding out for the old low could mean passing up a good price."
+            }
           ],
           "correctAnswer": "a",
-          "points": 10,
-          "concepts": ["anchoring-bias"],
-          "feedbackCorrect": "The best approach is to evaluate if the current price ($48) represents good value based on the company's fundamentals and future prospects, not based on past price points.",
-          "feedbackIncorrect": "Research in behavioral finance has found that investors often use historical prices as reference points when making entry decisions. However, these past prices generally don't determine current value. Professional analysts typically focus on fundamentals like earnings, growth prospects, and competitive position rather than previous highs or lows. When price targets are heavily influenced by recent lows or previous highs, this often reflects what researchers call anchoring - a common cognitive pattern where decisions are pulled toward initial reference points."
+          "takeaway": "Write down your own value before you look at the price chart.",
+          "source": "Northcraft and Neale (1987), Organizational Behavior and Human Decision Processes: listing prices swayed the valuations of estate agents as well as students."
         },
         {
           "id": "q4-3",
-          "text": "Alex's retirement account has grown 15% this year. The market is at an all-time high. He's considering:",
-          "type": "multiple-choice",
-          "options": [
-            {"id": "a", "text": "Keeping all funds invested to maintain his long-term strategy"},
-            {"id": "b", "text": "Withdrawing some profits now to buy something he's wanted for a while"},
-            {"id": "c", "text": "Rebalancing his portfolio according to his target allocation"}
+          "concepts": [
+            "self-control-bias"
           ],
-          "correctAnswer": ["a", "c"],
-          "points": 15,
-          "concepts": ["self-control-bias"],
-          "feedbackCorrect": "Alex is maintaining investment discipline by avoiding the temptation to spend market gains. Consistent long-term investing, regardless of market conditions, typically yields better results than taking money out during upswings. This approach acknowledges that market timing is difficult and emotional decisions often reduce returns.",
-          "feedbackIncorrect": "Withdrawing investment gains for personal purchases during market highs is a common tendency that financial researchers identify as a self-control challenge. Studies show that many investors naturally feel that market gains represent 'free money' that can be spent. However, investment performance data demonstrates that maintaining the compounding effect through market cycles often leads to significantly better long-term results. Professional investors typically establish withdrawal rules that operate independently of market conditions."
+          "text": "Alex has meant to save more for three years. A 6% pay rise arrives in two months.\n\nWhich step is most likely to work?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Sign up today to have half of each rise saved",
+              "bias": null,
+              "feedback": "The decision is made once, before the money arrives, and take-home pay still goes up. Nothing later depends on willpower."
+            },
+            {
+              "id": "b",
+              "text": "Save whatever is left at the end of each month",
+              "bias": "self-control-bias",
+              "feedback": "This is the plan that hasn't worked for three years. Spending tends to expand first."
+            },
+            {
+              "id": "c",
+              "text": "Start next year, when things are less tight",
+              "bias": "self-control-bias",
+              "feedback": "Next year will feel tight too. The person who will find it easy never seems to arrive."
+            },
+            {
+              "id": "d",
+              "text": "Set a monthly reminder to transfer something",
+              "bias": "self-control-bias",
+              "feedback": "Reminders help people who forget. This plan still asks for a fresh decision, and fresh willpower, every month."
+            }
+          ],
+          "correctAnswer": "a",
+          "takeaway": "Don't rely on being a better person later. Commit now and automate it.",
+          "source": "Thaler and Benartzi (2004), Journal of Political Economy: workers who joined a plan like this went from saving 3.5% of pay to 13.6% in 40 months."
+        },
+        {
+          "id": "q4-4",
+          "concepts": [
+            "mental-accounting"
+          ],
+          "text": "Rosa is retired and needs $10,000 a year more than her diversified portfolio pays in dividends. She refuses to sell any shares because she \"never touches the principal\".\n\nWhat would you suggest?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Keep the portfolio and sell $10,000 of it each year",
+              "bias": null,
+              "feedback": "A dividend and a small sale both turn part of her wealth into cash. Total return is what pays for retirement. The amount should still be checked against what the portfolio can sustain."
+            },
+            {
+              "id": "b",
+              "text": "Switch everything into shares yielding 9%",
+              "bias": "mental-accounting",
+              "feedback": "This keeps the rule and breaks the portfolio. Very high yields often mean the market expects a cut."
+            },
+            {
+              "id": "c",
+              "text": "Borrow $10,000 a year against the portfolio",
+              "bias": "mental-accounting",
+              "feedback": "The principal looks untouched, but debt grows against it. That is spending it, with interest. Unless there is a tax reason to borrow, it gains nothing."
+            },
+            {
+              "id": "d",
+              "text": "Go without the $10,000 to protect the principal",
+              "bias": "mental-accounting",
+              "feedback": "The savings were for retirement. The label \"principal\" is now working against their purpose."
+            }
+          ],
+          "correctAnswer": "a",
+          "takeaway": "Income and principal are labels. Total return is the money.",
+          "source": "Shefrin and Statman (1984), Journal of Financial Economics, on why investors treat dividends and capital differently."
+        },
+        {
+          "id": "q4-5",
+          "concepts": [
+            "anchoring-bias"
+          ],
+          "text": "You must move abroad within three months. You paid $620,000 for your flat. Three near-identical flats in the building have just sold for about $540,000.\n\nWhat asking price gives you the best result?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Close to $540,000, in line with those sales",
+              "bias": null,
+              "feedback": "Buyers can see the same three sales. With a deadline, a realistic price is worth more than a hopeful one."
+            },
+            {
+              "id": "b",
+              "text": "$620,000, so that you get your money back",
+              "bias": "loss-aversion",
+              "feedback": "Buyers don't know or care what you paid. The likeliest result is weeks lost and a bigger cut later."
+            },
+            {
+              "id": "c",
+              "text": "$680,000, the value an agent gave two years ago",
+              "bias": "anchoring-bias",
+              "feedback": "That figure came from a different market. The three recent sales are far better evidence."
+            },
+            {
+              "id": "d",
+              "text": "Don't sell until prices return to $620,000",
+              "bias": "loss-aversion",
+              "feedback": "You would carry an empty flat for an unknown time to avoid making a loss that already exists."
+            }
+          ],
+          "correctAnswer": "a",
+          "takeaway": "Buyers price the flat, not your history with it.",
+          "source": "Genesove and Mayer (2001), Quarterly Journal of Economics: Boston flat owners facing a loss asked for more, by 25 to 35% of the gap, and took much longer to sell."
+        },
+        {
+          "id": "q4-6",
+          "concepts": [
+            "over-diagnosis"
+          ],
+          "text": "You keep the deposit for a home you will buy in 10 months in an insured savings account. Your retirement money, needed in 30 years, is in shares. A friend says this is mental accounting: money is money.\n\nAre they right?",
+          "options": [
+            {
+              "id": "a",
+              "text": "No. The two goals have different deadlines",
+              "bias": null,
+              "feedback": "A fall in shares could sink next year's purchase. With 30 years to go you have time to recover, save more or change plans, though shares are still risky."
+            },
+            {
+              "id": "b",
+              "text": "Yes. All your money should have the same mix",
+              "bias": "over-diagnosis",
+              "feedback": "Separate pots are a problem when the label is arbitrary. Here it reflects when you need the money."
+            },
+            {
+              "id": "c",
+              "text": "Yes, and the deposit should be in shares too",
+              "bias": null,
+              "feedback": "Shares often beat savings, but over 10 months a 20% drop is entirely possible, and you couldn't wait it out."
+            },
+            {
+              "id": "d",
+              "text": "Only if shares go up before you buy",
+              "bias": "outcome-bias",
+              "feedback": "A rise would make the savings account look slow, not wrong. You couldn't have known."
+            }
+          ],
+          "correctAnswer": "a",
+          "takeaway": "Pots are useful when they track real deadlines, and harmful when they track where the money came from.",
+          "source": "Thaler (1999) describes both the costs and the uses of mental accounts.",
+          "soundDecision": true
         }
       ]
     },
     {
       "moduleId": "module-5",
-      "title": "Portfolio Management Biases",
-      "description": "This module focuses on how psychological factors affect broader investment strategy decisions, diversification approaches, and portfolio adjustments. Recognizing these management biases helps investors build more effectively diversified portfolios and make more disciplined adjustment decisions over time.",
+      "title": "Portfolio management biases",
+      "description": "Building something that holds up",
       "questions": [
         {
           "id": "q5-1",
-          "text": "Portfolio Helios holds equal amounts of:\n\nU.S., European, Japanese, and Emerging Markets ETFs\n\nGlobal REIT ETF\nGlobal Infrastructure ETF\n\nA major U.S. Energy stock\n\nA major U.S. Bank stock\n\nWhich statement most accurately describes this portfolio?",
-          "type": "multiple-choice",
-          "options": [
-            {"id": "a", "text": "Effectively diversified across different investment types and regions"},
-            {"id": "b", "text": "Primarily diversified across international stock markets"},
-            {"id": "c", "text": "Appears diverse but remains highly exposed to global stock market risk"},
-            {"id": "d", "text": "Well-diversified across different economic sectors"}
+          "concepts": [
+            "false-diversification"
           ],
-          "correctAnswer": "c",
-          "points": 10,
-          "concepts": ["false-diversification"],
-          "feedbackCorrect": "Correct. Despite including different regions and sectors, these investments tend to move together during market downturns. True diversification requires including truly uncorrelated assets like bonds or alternatives.",
-          "feedbackIncorrect": "Research on portfolio construction has found that investments across different stock categories (regions, sectors, and markets) often move together during significant market stress. Modern portfolio theory emphasizes including assets with different correlation patterns - such as high-quality bonds, commodities, or alternative investments - alongside various equity categories. This approach typically provides more protection during market downturns than diversification across equity categories alone."
+          "text": "Portfolio Helios holds equal amounts of US, European, Japanese and emerging-market share funds, a global property-share fund, a global infrastructure-share fund, one US oil company and one US bank.\n\nWhich single change would most reduce its loss in a worldwide share crash?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Move a third into short-term government bonds",
+              "bias": null,
+              "feedback": "Everything in Helios is a share. This adds something whose value doesn't depend on share prices."
+            },
+            {
+              "id": "b",
+              "text": "Add a Latin American share fund",
+              "bias": "false-diversification",
+              "feedback": "A ninth holding, but the same main risk. Share markets tend to fall together in a crisis."
+            },
+            {
+              "id": "c",
+              "text": "Swap the oil company and bank for sector funds",
+              "bias": "false-diversification",
+              "feedback": "Sensible, since it removes single-company risk. But the portfolio would still be 100% shares."
+            },
+            {
+              "id": "d",
+              "text": "Add 200 more companies to the US holding",
+              "bias": "false-diversification",
+              "feedback": "The US fund is already spread out. More names don't change what it is exposed to."
+            }
+          ],
+          "correctAnswer": "a",
+          "takeaway": "Count risks, not holdings. Eight things that fall together are one thing.",
+          "source": "Longin and Solnik (2001), Journal of Finance: links between national share markets strengthen in falling markets."
         },
         {
           "id": "q5-2",
-          "text": "A financial study compared three investment approaches over 5 years:\n\nRandom selection of 30 stocks from the S&P 500: +76% return\n\nCarefully researched individual stock selections: +58% return\n\nProfessional fund manager selections: +81% return\n\nWhich statement best reflects your view of these results?",
-          "type": "multiple-choice",
-          "options": [
-            {"id": "a", "text": "The random portfolio got lucky - skilled research will outperform over longer periods"},
-            {"id": "b", "text": "The results show that professional managers add significant value worth their fees"},
-            {"id": "c", "text": "This demonstrates why my own research approach needs complete revision"},
-            {"id": "d", "text": "Random diversification has advantages that can outperform even careful stock selection"}
+          "concepts": [
+            "small-numbers"
           ],
-          "correctAnswer": "d",
-          "points": 10,
-          "concepts": ["overconfidence-in-analysis"],
-          "feedbackCorrect": "Correct. Studies consistently show that randomly selected diversified portfolios often outperform careful stock picking due to broader diversification and absence of emotional biases. This balanced view acknowledges the statistical challenges of consistently beating the market.",
-          "feedbackIncorrect": "The belief that careful research consistently outperforms random selection reflects a perspective that many investors share. However, a substantial body of academic research has found surprising results: randomly selected diversified portfolios frequently outperform carefully researched selections. This occurs partly because random selection automatically creates broader diversification and eliminates the influence of behavioral factors. Many institutional investors have incorporated these findings by combining passive diversification with targeted active strategies."
+          "text": "One five-year comparison:\n\n30 shares picked at random: +76%\nA careful amateur's picks: +58%\nA professional's fund: +81%\n\nWhat can you conclude?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Very little from one run of three portfolios",
+              "bias": null,
+              "feedback": "A different five years or a different random draw could reverse the order. You would need many managers, many periods, and results after fees."
+            },
+            {
+              "id": "b",
+              "text": "Professionals are worth their fees",
+              "bias": "small-numbers",
+              "feedback": "One manager beat one random draw by 5 points over five years, and we aren't told whether that is before fees."
+            },
+            {
+              "id": "c",
+              "text": "Research is pointless, so pick at random",
+              "bias": "small-numbers",
+              "feedback": "It might be, but this can't show it. The random portfolio could simply have been lucky."
+            },
+            {
+              "id": "d",
+              "text": "With more effort, your own picks would beat 81%",
+              "bias": "overconfidence-bias",
+              "feedback": "Nothing here is about you. The careful amateur probably expected to win as well."
+            }
+          ],
+          "correctAnswer": "a",
+          "takeaway": "One good run is an anecdote. Look for large samples over long periods, after fees.",
+          "source": "Tversky and Kahneman (1971), Psychological Bulletin, on trusting small samples. On fund skill and luck: Fama and French (2010), Journal of Finance. SPIVA, year-end 2024: 65% of active US large-cap funds trailed the S&P 500 that year."
         },
         {
           "id": "q5-3",
-          "text": "Olivia's current allocation:\n\nLarge-cap value stocks: 70%\n\nSmall-cap growth stocks: 10%\n\nInternational stocks: 5%\n\nTreasury Bonds: 15%\n\nHer own analysis and multiple independent research reports suggest increasing international exposure to 20% and reducing large-cap value stocks exposure.\n\nHow would she likely respond?",
-          "type": "multiple-choice",
-          "options": [
-            {"id": "a", "text": "She'd keep her current allocation because it's performed well for her so far"},
-            {"id": "b", "text": "She'd wait a few more months to see if international markets improve first"},
-            {"id": "c", "text": "She'd adjust to the recommended allocation in one transaction this week"},
-            {"id": "d", "text": "She'd rebalance partially now and reassess the results quarterly"}
+          "concepts": [
+            "status-quo-bias"
           ],
-          "correctAnswer": ["c", "d"],
-          "points": 15,
-          "concepts": ["status-quo-bias"],
-          "feedbackCorrect": "Rational portfolio management involves implementing evidence-based changes when analysis supports them. This can be done either through immediate rebalancing or through a structured implementation plan with regular reassessment. The key distinction is acting on valid information rather than allowing comfort with familiar allocations to override sound financial analysis. Professional investors establish systematic review processes and predetermined criteria for when to adjust their portfolios.",
-          "feedbackIncorrect": "Maintaining current allocations despite new analysis suggesting beneficial changes illustrates a pattern that behavioral economists call status quo bias. Research shows this is a very common tendency - most investors naturally prefer their existing portfolios and require significantly more evidence to make changes than to maintain current positions. Awareness of this tendency has led many financial advisors to establish systematic review processes with predetermined adjustment criteria to help overcome this natural preference for the familiar."
+          "text": "Olivia set a target of 20% in international shares, based on goals that haven't changed. Years of drift have left her at 5%. Rebalancing would cost nothing and trigger no tax.\n\nWhat should she do?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Rebalance to 20% now, as she originally decided",
+              "bias": null,
+              "feedback": "The target is still her own best judgement, and changing is free. The 5% was never chosen. It just happened."
+            },
+            {
+              "id": "b",
+              "text": "Leave it: the current mix has done well",
+              "bias": "status-quo-bias",
+              "feedback": "It did well because home shares led. That is why it drifted, not a reason to stay."
+            },
+            {
+              "id": "c",
+              "text": "Wait until international shares start to improve",
+              "bias": "status-quo-bias",
+              "feedback": "That means buying after they rise. It also turns a free, simple fix into a forecast."
+            },
+            {
+              "id": "d",
+              "text": "Set a new target of 5%, to match what she holds",
+              "bias": "status-quo-bias",
+              "feedback": "This makes the paperwork agree with the drift. The reasons for 20% haven't changed."
+            }
+          ],
+          "correctAnswer": "a",
+          "takeaway": "Doing nothing is a choice too. Would you choose today's position from scratch?",
+          "source": "Samuelson and Zeckhauser (1988), Journal of Risk and Uncertainty."
+        },
+        {
+          "id": "q5-4",
+          "concepts": [
+            "home-bias"
+          ],
+          "text": "An investor in a small country, with about 1% of the world's share market, keeps 90% of her shares at home. She works there and owns her home there. She can buy a cheap global fund.\n\nWhat is the best next step?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Move most of it into the global fund",
+              "bias": null,
+              "feedback": "Her job and home already depend on this economy. A global fund spreads the rest over thousands of companies elsewhere."
+            },
+            {
+              "id": "b",
+              "text": "Stay put: she knows these companies best",
+              "bias": "home-bias",
+              "feedback": "Knowing the names isn't an edge over other investors. It mostly makes the risk feel smaller."
+            },
+            {
+              "id": "c",
+              "text": "Stay put: foreign markets have had awful crashes",
+              "bias": "availability-bias",
+              "feedback": "So can home markets, and small ones can be hit hardest. The foreign crashes are just the ones that made the news."
+            },
+            {
+              "id": "d",
+              "text": "Balance it with local banks and property shares",
+              "bias": "false-diversification",
+              "feedback": "Different industries, same economy. One local downturn would hit all of them, and her job."
+            }
+          ],
+          "correctAnswer": "a",
+          "takeaway": "Familiar isn't the same as safe. Look at everything that depends on one economy, including your salary.",
+          "source": "French and Poterba (1991), American Economic Review: US investors held over 90% of their shares at home at the end of 1989."
+        },
+        {
+          "id": "q5-5",
+          "concepts": [
+            "false-diversification"
+          ],
+          "text": "Your pension plan offers eight share funds and two bond funds. You have decided that 60% shares and 40% bonds suits you.\n\nHow do you fill in the form?",
+          "options": [
+            {
+              "id": "a",
+              "text": "Pick one or two funds of each kind that add up to 60/40",
+              "bias": null,
+              "feedback": "Choose the mix first, then the funds. One of each, weighted 60/40, could be enough."
+            },
+            {
+              "id": "b",
+              "text": "Put 10% in every fund, for full diversification",
+              "bias": "false-diversification",
+              "feedback": "That gives you 80% shares and 20% bonds. The menu would have set your risk, not you."
+            },
+            {
+              "id": "c",
+              "text": "Pick the five with the best returns last year",
+              "bias": "recency-bias",
+              "feedback": "Last year's leaders probably share one theme. You would be concentrating, and chasing."
+            },
+            {
+              "id": "d",
+              "text": "Leave it in the default cash fund for now",
+              "bias": "status-quo-bias",
+              "feedback": "You have already decided on 60/40. \"For now\" in a default can last for years."
+            }
+          ],
+          "correctAnswer": "a",
+          "takeaway": "Decide how much risk you want before you look at the menu.",
+          "source": "Benartzi and Thaler (2001), American Economic Review, found that plans offering more share funds had members holding more in shares. Huberman and Jiang (2006), Journal of Finance, found the effect only in plans with ten or fewer funds, like this one."
+        },
+        {
+          "id": "q5-6",
+          "concepts": [
+            "over-diagnosis"
+          ],
+          "text": "Shares fall 12% in a month. Your written plan says to rebalance only when a holding drifts more than 5 points from its target. The largest drift is 3 points. You do nothing.\n\nIs this status quo bias?",
+          "options": [
+            {
+              "id": "a",
+              "text": "No. The plan covers this, and it says wait",
+              "bias": null,
+              "feedback": "You decided in calm conditions what would make you act. It hasn't happened, so holding still is following the plan."
+            },
+            {
+              "id": "b",
+              "text": "Yes. A 12% fall demands some response",
+              "bias": "over-diagnosis",
+              "feedback": "The size of the news isn't the test. Your rule already accounts for falls like this."
+            },
+            {
+              "id": "c",
+              "text": "Yes. You should sell until it settles",
+              "bias": "loss-aversion",
+              "feedback": "That would be a new decision, made under stress, against the plan you wrote for exactly this moment."
+            },
+            {
+              "id": "d",
+              "text": "Yes. You should buy, as a rebound is due",
+              "bias": "gamblers-fallacy",
+              "feedback": "Nothing is due. If prices drift far enough, your rule will have you buy anyway."
+            }
+          ],
+          "correctAnswer": "a",
+          "takeaway": "Doing nothing on purpose is different from never deciding.",
+          "source": "Compare Samuelson and Zeckhauser (1988): the bias is a preference for the current position because it is current.",
+          "soundDecision": true
         }
       ]
     }
   ],
-  "concepts": {
-    "loss-aversion": {
-      "name": "Loss Aversion",
-      "description": "The tendency to prefer avoiding losses over acquiring equivalent gains",
-      "importance": "Can lead to holding losing investments too long and selling winners too early"
-    },
-    "sunk-cost-fallacy": {
-      "name": "Sunk Cost Fallacy",
-      "description": "The tendency to continue investing in something because of previously invested resources",
-      "importance": "Can prevent investors from exiting losing positions when objectively warranted"
-    },
-    "regret-aversion": {
-      "name": "Regret Aversion",
-      "description": "Making decisions to avoid feeling regret about previous choices",
-      "importance": "Can lead to chasing past winners or avoiding previously disappointing investments"
-    },
-    "endowment-bias": {
-      "name": "Endowment Bias",
-      "description": "Valuing assets more highly simply because you own them",
-      "importance": "Can lead to holding concentrated positions in familiar companies without objective evaluation"
-    },
-    "confirmation-bias": {
-      "name": "Confirmation Bias",
-      "description": "Seeking information that supports existing views while ignoring contradictory evidence",
-      "importance": "Can prevent adjusting strategies when market conditions or fundamentals change"
-    },
-    "framing-bias": {
-      "name": "Framing Bias",
-      "description": "Making different decisions based on how information is presented",
-      "importance": "Can lead to inconsistent investment decisions based on presentation rather than substance"
-    },
-    "hindsight-bias": {
-      "name": "Hindsight Bias",
-      "description": "The tendency to perceive past events as having been predictable",
-      "importance": "Can lead to overconfidence in ability to predict future market movements"
-    },
-    "self-attribution-bias": {
-      "name": "Self-Attribution Bias",
-      "description": "Attributing successes to skill and failures to external factors",
-      "importance": "Makes it difficult to learn from investment mistakes and can lead to overconfidence"
-    },
-    "recency-bias": {
-      "name": "Recency Bias",
-      "description": "Giving greater importance to recent events when making decisions",
-      "importance": "Can lead to performance chasing and excessive risk-taking after bull markets"
-    },
-    "overconfidence-bias": {
-      "name": "Overconfidence Bias",
-      "description": "Overestimating one's knowledge, abilities, or the precision of one's forecasts",
-      "importance": "Can lead to excessive trading, inadequate diversification, and risk underestimation"
-    },
-    "herd-mentality": {
-      "name": "Herd Mentality",
-      "description": "Following what others are doing rather than making independent decisions",
-      "importance": "Often leads to buying at market peaks and selling at market bottoms"
-    },
-    "fomo": {
-      "name": "FOMO (Fear of Missing Out)",
-      "description": "Making investment decisions based on anxiety about missing potential gains",
-      "importance": "Can lead to speculative investing without proper research or risk assessment"
-    },
-    "availability-bias": {
-      "name": "Availability Bias",
-      "description": "Overestimating the likelihood of events based on how easily examples come to mind",
-      "importance": "Can lead to overreaction to dramatic market news or recent market events"
-    },
-    "mental-accounting": {
-      "name": "Mental Accounting",
-      "description": "Treating money differently based on its source or intended use",
-      "importance": "Can lead to inconsistent financial decisions across different accounts or money sources"
-    },
-    "anchoring-bias": {
-      "name": "Anchoring Bias",
-      "description": "Over-relying on the first piece of information encountered (the 'anchor')",
-      "importance": "Can lead to fixation on reference points like purchase prices or historical highs/lows"
-    },
-    "self-control-bias": {
-      "name": "Self-Control Bias",
-      "description": "The tendency to prioritize short-term satisfaction over long-term goals",
-      "importance": "Can lead to excessive spending, inadequate saving, and frequent portfolio adjustments"
-    },
-    "false-diversification": {
-      "name": "False Diversification",
-      "description": "The illusion of diversification when assets are actually highly correlated",
-      "importance": "Can leave portfolios vulnerable during market downturns despite appearing diversified"
-    },
-    "overconfidence-in-analysis": {
-      "name": "Overconfidence in Analysis",
-      "description": "Excessive confidence in one's ability to analyze investments and beat the market",
-      "importance": "Can lead to concentrated positions and underperformance relative to simple diversification"
-    },
-    "status-quo-bias": {
-      "name": "Status Quo Bias",
-      "description": "Preference for current positions and resistance to change",
-      "importance": "Can prevent necessary portfolio rebalancing and adapting to new market conditions"
-    }
-  },
-  "gamification": {
-    "badges": [
+  "rangeTests": {
+    "A": [
       {
-        "id": "cognitive-master",
-        "name": "Cognitive Bias Master",
-        "description": "Correctly answered all questions in the Cognitive Biases module",
-        "requirements": {
-          "moduleId": "module-1",
-          "minimumScore": 90
-        }
+        "id": "a1",
+        "text": "How far did the US stock market (S&P 500, with dividends) fall in calendar year 2008?",
+        "unit": "%",
+        "answer": 37,
+        "explain": "The worst calendar year since 1931.",
+        "source": "S&P Dow Jones Indices"
       },
       {
-        "id": "information-processor",
-        "name": "Information Processing Expert",
-        "description": "Correctly answered all questions in the Information Processing Biases module",
-        "requirements": {
-          "moduleId": "module-2",
-          "minimumScore": 90
-        }
+        "id": "a2",
+        "text": "How far did the Dow Jones Industrial Average fall on a single day, 19 October 1987?",
+        "unit": "%",
+        "answer": 22.6,
+        "explain": "Still its largest one-day percentage fall.",
+        "source": "Federal Reserve History"
       },
       {
-        "id": "trend-analyzer",
-        "name": "Trend Analysis Expert",
-        "description": "Correctly answered all questions in the Prediction and Trend Biases module",
-        "requirements": {
-          "moduleId": "module-3",
-          "minimumScore": 90
-        }
+        "id": "a3",
+        "text": "How far did the Nasdaq Composite fall from its March 2000 peak to its October 2002 low?",
+        "unit": "%",
+        "answer": 78,
+        "explain": "It took until 2015 to pass the old peak.",
+        "source": "Reuters"
       },
       {
-        "id": "money-manager",
-        "name": "Money Management Master",
-        "description": "Correctly answered all questions in the Money Management Biases module",
-        "requirements": {
-          "moduleId": "module-4",
-          "minimumScore": 90
-        }
+        "id": "a4",
+        "text": "The Dow peaked in September 1929. How many years until it closed above that level again?",
+        "unit": "years",
+        "answer": 25,
+        "explain": "23 November 1954. Dividends shortened the wait considerably for investors who reinvested them.",
+        "source": "Dow Jones"
       },
       {
-        "id": "portfolio-strategist",
-        "name": "Portfolio Management Strategist",
-        "description": "Correctly answered all questions in the Portfolio Management Biases module",
-        "requirements": {
-          "moduleId": "module-5",
-          "minimumScore": 90
-        }
+        "id": "a5",
+        "text": "Of the 97 calendar years from 1928 to 2024, in how many did the S&P 500 lose money, dividends included?",
+        "unit": "years",
+        "answer": 26,
+        "explain": "About one year in four.",
+        "source": "Damodaran, NYU Stern"
       },
       {
-        "id": "behavioral-finance-expert",
-        "name": "Behavioral Finance Expert",
-        "description": "Mastered all behavioral finance concepts across all modules",
-        "requirements": {
-          "allModules": true,
-          "minimumScore": 85
-        }
+        "id": "a6",
+        "text": "What was US consumer price inflation over the 12 months to June 2022?",
+        "unit": "%",
+        "answer": 9.1,
+        "explain": "The largest 12-month rise since 1981.",
+        "source": "US Bureau of Labor Statistics"
+      },
+      {
+        "id": "a7",
+        "text": "The VIX index of expected volatility averages roughly 20. What was its highest daily close, in March 2020?",
+        "unit": "points",
+        "answer": 82.7,
+        "explain": "82.69 on 16 March 2020.",
+        "source": "Cboe"
+      },
+      {
+        "id": "a8",
+        "text": "You invest for 40 years at 7% a year. A 1% yearly fee cuts that to 6%. What share of your final balance does the fee cost you?",
+        "unit": "%",
+        "answer": 31,
+        "explain": "1 - (1.06 / 1.07)^40.",
+        "source": "Calculation"
+      },
+      {
+        "id": "a9",
+        "text": "From 1991 to 1996 the US market returned 17.9% a year. What did the households that traded most earn a year, after costs?",
+        "unit": "%",
+        "answer": 11.4,
+        "explain": "The study is titled \"Trading Is Hazardous to Your Wealth\".",
+        "source": "Barber and Odean (2000)"
+      },
+      {
+        "id": "a10",
+        "text": "From 1926 to 2016, what share of US listed companies accounted for all the wealth that shares created beyond Treasury bills?",
+        "unit": "%",
+        "answer": 4,
+        "explain": "The other 96% together only matched Treasury bills.",
+        "source": "Bessembinder (2018)"
       }
     ],
-    "levels": [
+    "B": [
       {
-        "id": "novice-investor",
-        "name": "Novice Investor",
-        "description": "Beginning to understand behavioral finance concepts",
-        "minimumScore": 0,
-        "maximumScore": 300
+        "id": "b1",
+        "text": "Japan's Nikkei 225 peaked in December 1989. How many years until it closed above that level again?",
+        "unit": "years",
+        "answer": 34,
+        "explain": "22 February 2024.",
+        "source": "Nikkei"
       },
       {
-        "id": "intermediate-investor",
-        "name": "Intermediate Investor",
-        "description": "Developing awareness of cognitive biases in investing",
-        "minimumScore": 301,
-        "maximumScore": 700
+        "id": "b2",
+        "text": "How far did the S&P 500 index fall from its October 2007 peak to its March 2009 low?",
+        "unit": "%",
+        "answer": 57,
+        "explain": "From 1,565 to 677. It then needed a gain of over 130% to get back.",
+        "source": "S&P Dow Jones Indices"
       },
       {
-        "id": "advanced-investor",
-        "name": "Advanced Investor",
-        "description": "Consistently applying behavioral finance principles",
-        "minimumScore": 701,
-        "maximumScore": 1000
+        "id": "b3",
+        "text": "US bonds are the \"safe\" part of many portfolios. How much did the Bloomberg US Aggregate Bond Index lose in 2022?",
+        "unit": "%",
+        "answer": 13,
+        "explain": "Its next-worst calendar year, 1994, was a loss of 2.9%.",
+        "source": "Callan"
       },
       {
-        "id": "investment-master",
-        "name": "Investment Master",
-        "description": "Expert at recognizing and overcoming behavioral biases",
-        "minimumScore": 1001,
-        "maximumScore": null
+        "id": "b4",
+        "text": "What was the best calendar-year return of the S&P 500 between 1928 and 2024, dividends included?",
+        "unit": "%",
+        "answer": 52.6,
+        "explain": "In 1954, the year the Dow finally passed its 1929 peak.",
+        "source": "Damodaran, NYU Stern"
+      },
+      {
+        "id": "b5",
+        "text": "What did US energy shares (S&P 500 Energy) return in 2022, while the index as a whole fell?",
+        "unit": "%",
+        "answer": 65.7,
+        "explain": "The best sector that year by a wide margin.",
+        "source": "S&P Dow Jones Indices"
+      },
+      {
+        "id": "b6",
+        "text": "The S&P 500 has averaged about 10% a year. In how many of the 97 calendar years from 1928 to 2024 did it return between 8% and 12%?",
+        "unit": "years",
+        "answer": 4,
+        "explain": "1968, 1993, 2004 and 2016. The average year almost never happens.",
+        "source": "Damodaran, NYU Stern"
+      },
+      {
+        "id": "b7",
+        "text": "You invest $10,000 at 7% a year and leave it for 40 years. What is it worth, in thousands of dollars?",
+        "unit": "thousand dollars",
+        "answer": 149.7,
+        "explain": "It doubles about every ten years.",
+        "source": "Calculation"
+      },
+      {
+        "id": "b8",
+        "text": "Workers saving 3.5% of pay agreed in advance to save more at each pay rise. What share of pay were they saving 40 months later?",
+        "unit": "%",
+        "answer": 13.6,
+        "explain": "Committing early did what good intentions had not.",
+        "source": "Thaler and Benartzi (2004)"
+      },
+      {
+        "id": "b9",
+        "text": "What share of active US large-cap funds trailed the S&P 500 in 2024?",
+        "unit": "%",
+        "answer": 65,
+        "explain": "In line with the long-run average of about 64% a year.",
+        "source": "SPIVA US Scorecard, year-end 2024"
+      },
+      {
+        "id": "b10",
+        "text": "At its worst in 2000 to 2002, the Nasdaq Composite had fallen 78%. From that low, what gain was needed to get back to the peak?",
+        "unit": "%",
+        "answer": 355,
+        "explain": "Using the rounded 78%: that leaves 22 cents on the dollar: 1 / 0.22 - 1 = 355%.",
+        "source": "Calculation"
       }
     ]
-  }
+  },
+  "concepts": {
+    "loss-aversion": {
+      "name": "Loss aversion",
+      "description": "Losses, measured from a reference point such as what we paid, weigh more than equal gains. The effect is clearest for larger sums.",
+      "antidote": "Judge the whole portfolio over the whole horizon, not one holding over one day."
+    },
+    "disposition-effect": {
+      "name": "Disposition effect",
+      "description": "Selling winners too readily and holding losers too long, because of what we paid.",
+      "antidote": "Ask of every holding: would I buy it today at this price?"
+    },
+    "sunk-cost-fallacy": {
+      "name": "Sunk cost fallacy",
+      "description": "Carrying on because of money or effort already spent and gone.",
+      "antidote": "Compare only the costs and benefits still to come."
+    },
+    "regret-aversion": {
+      "name": "Regret aversion",
+      "description": "Choosing whatever would be easiest to live with if it went wrong.",
+      "antidote": "Decide by the plan and the evidence, then judge the process, not the result."
+    },
+    "endowment-bias": {
+      "name": "Endowment effect",
+      "description": "Valuing something more because it is already ours.",
+      "antidote": "Imagine you hold cash instead. Would you buy this?"
+    },
+    "confirmation-bias": {
+      "name": "Confirmation bias",
+      "description": "Looking for evidence that agrees with us and going easy on it when we find it.",
+      "antidote": "Seek out the strongest opposing case first."
+    },
+    "framing-bias": {
+      "name": "Framing effect",
+      "description": "Reacting differently to the same facts when the wording changes.",
+      "antidote": "Restate the claim the opposite way, and in money, before deciding."
+    },
+    "hindsight-bias": {
+      "name": "Hindsight bias",
+      "description": "Seeing past events as more predictable than they were.",
+      "antidote": "Ask what was written down before the event."
+    },
+    "outcome-bias": {
+      "name": "Outcome bias",
+      "description": "Judging a decision by how it turned out rather than by what was known when it was made.",
+      "antidote": "Ask whether it was a good decision on the information available then."
+    },
+    "small-numbers": {
+      "name": "Law of small numbers",
+      "description": "Drawing firm conclusions from a small sample.",
+      "antidote": "Ask how often chance alone would give this result."
+    },
+    "exponential-growth-bias": {
+      "name": "Exponential growth bias",
+      "description": "Underestimating how much small yearly percentages compound over time.",
+      "antidote": "Work out the amount at the end date."
+    },
+    "self-attribution-bias": {
+      "name": "Self-attribution bias",
+      "description": "Crediting wins to skill and blaming losses on luck.",
+      "antidote": "Hold good and bad years to the same standard, against a benchmark."
+    },
+    "recency-bias": {
+      "name": "Recency bias",
+      "description": "Giving too much weight to recent events, and so expecting the latest stretch to continue.",
+      "antidote": "Start from the long-run record, then adjust a little."
+    },
+    "gamblers-fallacy": {
+      "name": "Gambler's fallacy",
+      "description": "Believing a run must reverse because it is \"due\".",
+      "antidote": "Ask what mechanism would make it reverse."
+    },
+    "overconfidence-bias": {
+      "name": "Overconfidence",
+      "description": "It takes three forms: overrating our ability, overrating ourselves against others, and being too sure our forecasts are right (overprecision).",
+      "antidote": "Write ranges, not points, and keep score."
+    },
+    "herd-mentality": {
+      "name": "Herding and FOMO",
+      "description": "Buying because others are, or for fear of being left out.",
+      "antidote": "Give a reason that would still hold if nobody else were buying."
+    },
+    "availability-bias": {
+      "name": "Availability bias",
+      "description": "Judging how likely something is by how easily it comes to mind.",
+      "antidote": "Look up how often it actually happens."
+    },
+    "mental-accounting": {
+      "name": "Mental accounting",
+      "description": "Treating money differently depending on where it came from or which pot it sits in.",
+      "antidote": "Ask what the next dollar does best, whatever its label."
+    },
+    "anchoring-bias": {
+      "name": "Anchoring",
+      "description": "Starting from a number we have just seen and adjusting too little away from it, even when it says little about value.",
+      "antidote": "Form your own estimate before you look at the number."
+    },
+    "self-control-bias": {
+      "name": "Present bias",
+      "description": "Giving extra weight to what we get now over what we get later, so good intentions keep being postponed.",
+      "antidote": "Commit in advance and make it automatic."
+    },
+    "false-diversification": {
+      "name": "False diversification",
+      "description": "Owning many things that all fall together. Researchers study it as naive diversification (splitting evenly across whatever is offered) and correlation neglect.",
+      "antidote": "Count the different risks, not the holdings."
+    },
+    "home-bias": {
+      "name": "Home bias",
+      "description": "Holding far too much of what is local and familiar.",
+      "antidote": "Compare your weights with the size of the world market."
+    },
+    "status-quo-bias": {
+      "name": "Status quo bias",
+      "description": "Preferring the current position because it is current, even when changing is cheap and better.",
+      "antidote": "Ask whether you would choose this position if starting fresh."
+    },
+    "over-diagnosis": {
+      "name": "Over-diagnosis",
+      "description": "Calling a sound decision biased because of how it looks. This is our own label, not a standard term in the literature.",
+      "antidote": "Check the reasoning, not the appearance."
+    }
+  },
+  "levels": [
+    {
+      "name": "Novice Investor",
+      "minimumScore": null
+    },
+    {
+      "name": "Intermediate Investor",
+      "minimumScore": 20
+    },
+    {
+      "name": "Advanced Investor",
+      "minimumScore": 45
+    },
+    {
+      "name": "Investment Master",
+      "minimumScore": 70
+    }
+  ]
 }

@@ -1,102 +1,44 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+Guidance for Claude Code when working in this repository.
 
-## Project Overview
+## What this is
 
-This is a financial education game focused on behavioral finance concepts. The project aims to teach investors about cognitive biases and common psychological patterns that affect investment decision-making through an interactive quiz format.
+A static web game that trains people to notice behavioral biases in investing. Plain HTML, CSS and JavaScript modules: no build step, no dependencies, no server. GitHub Pages serves the repository root of `main`, so a merge to `main` is a release.
 
-## Project Structure
+## Layout
 
-The core content is defined in `financial_education_game.json`, which contains:
+- `financial_education_game.json`: all content. `modules[].questions[]`, `rangeTests.A/B`, `concepts`, `levels`
+- `engine.js`: pure functions for scoring, the simulated market, the disposition measure and result codes. Keep the DOM out of it
+- `app.js`: views, routing by URL hash (`#home`, `#before`, `#round-1` to `#round-5`, `#desk`, `#after`, `#review`, `#report`, `#teacher`, `#class-<name>`), and saved state (`localStorage` key `bfq2`)
+- `docs/THEORY.md`: research basis and known limits. Update it when a mechanic or claim changes
 
-- **5 Educational Modules:**
-  1. Cognitive Biases (loss aversion, sunk cost fallacy, regret aversion, endowment bias)
-  2. Information Processing Biases (confirmation bias, framing bias, hindsight bias, self-attribution bias)
-  3. Prediction and Trend Biases (recency bias, overconfidence, herd mentality, FOMO, availability bias)
-  4. Money Management Biases (mental accounting, anchoring, self-control bias)
-  5. Portfolio Management Biases (false diversification, overconfidence in analysis, status quo bias)
+## Checks before committing
 
-- **Question Types:**
-  - `multiple-choice`: Single or multiple correct answers
-  - `range`: Numeric range selection
-
-- **Gamification System:**
-  - Badges for module mastery (90%+ score)
-  - Progressive levels from Novice Investor to Investment Master
-  - Points-based scoring system
-
-## Content Guidelines
-
-### Quiz Question Structure
-
-Each question includes:
-- `id`: Unique identifier (format: `q{module}-{number}`)
-- `text`: Scenario-based question text
-- `type`: Question type (`multiple-choice` or `range`)
-- `options`: Array of answer choices with `id` and `text`
-- `correctAnswer`: String or array of correct option IDs
-- `points`: Score value (typically 10-20 points)
-- `concepts`: Array referencing behavioral finance concepts
-- `feedbackCorrect`: Explanation for correct answers (educational, focuses on rational approach)
-- `feedbackIncorrect`: Explanation highlighting the bias (non-judgmental, educational tone)
-
-### Educational Approach
-
-The quiz uses a **non-judgmental, educational tone** in feedback:
-- Correct feedback explains the rational investment approach
-- Incorrect feedback describes the behavioral pattern without criticism
-- Uses phrases like "Research shows..." and "Studies indicate..." to present findings objectively
-- Avoids making users feel bad about exhibiting common biases
-- Emphasizes that these are widespread, natural tendencies
-
-### When Adding New Content
-
-- Maintain scenario-based, realistic investment situations
-- Ensure questions test understanding of behavioral patterns, not just knowledge
-- Include references to research when describing biases
-- Keep feedback balanced: educate without patronizing
-- Assign point values proportional to question complexity
-- Link questions to defined concepts in the `concepts` object
-
-## Data Format
-
-The JSON structure follows this hierarchy:
-```
-quiz
-├── quizId, title, description
-├── modules[]
-│   ├── moduleId, title, description
-│   └── questions[]
-├── concepts{}
-│   └── [concept-id]: {name, description, importance}
-└── gamification
-    ├── badges[]
-    └── levels[]
+```bash
+node --test tests/*.test.mjs
+python3 -m http.server 8123 & node tests/play.mjs http://localhost:8123/ /tmp
 ```
 
-## Future Development Areas
+Raise `?v=` in `index.html` and `app.js` when shipped files change.
 
-This is currently a content-only project. Potential implementation directions:
+## Content rules
 
-1. **Web Application**: Interactive quiz interface (React, Vue, or vanilla JS)
-2. **Mobile App**: Native or cross-platform mobile implementation
-3. **Backend**: User progress tracking, analytics, leaderboards
-4. **Content Management**: Admin interface for quiz editing
-5. **Analytics**: Tracking which biases are most/least understood
+- One defensible best answer per case (`correctAnswer`), never "select all". If an expert could argue for another option, rewrite the case
+- Ask what the player would do or conclude, not what a character is "likely" to do
+- Every wrong option carries its own feedback and the bias it illustrates, using the term the literature would use. Use `null` for a plain mistake that no recognised bias explains. Feedback must be true of someone who picked that option
+- Each module keeps exactly one `soundDecision` case, where the right answer is that nothing is wrong
+- Tone: educational, never judgmental. Describe the reasoning, not the person. These biases are common and natural
+- Every research claim names its source, and is checked against it. Do not state contested findings as settled
+- Every market figure names its period and source
+- Question ids and their order are part of the result-code format. Append new cases to a module's end, and raise the code version (`BFQ2`) if order changes
 
-## Scoring System
+## Design rules
 
-- Total available points across all modules: ~725 points
-- Badge requirements: 90%+ per module
-- Level progression:
-  - Novice: 0-300
-  - Intermediate: 301-700
-  - Advanced: 701-1000
-  - Master: 1001+
+- Do not add streaks, scarcity or loss-framed nudges: the game teaches people to resist them
+- Scores use first attempts only. Certainty marks (+1/0, +2/−2, +3/−6) are a tested scheme: do not tune one number alone
+- Student data stays in the browser. No analytics or third-party requests
 
-## Data File Standards
+## Data
 
-- Save all data in parquet format (.parquet) for efficiency, not CSV
-- Preserve the educational, non-judgmental tone in all feedback
-- Maintain consistency in behavioral finance terminology with the existing concepts dictionary
+- Save any datasets as parquet, not CSV

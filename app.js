@@ -1,1082 +1,388 @@
-// Enhanced Quiz Application with Streaks & Adaptive Learning
-const app = {
-    quizData: null,
-    currentModule: null,
-    currentQuestionIndex: 0,
-    selectedAnswers: [],
-    moduleScores: {},
-    totalScore: 0,
-    earnedBadges: [],
-
-    // NEW: Streak and adaptive learning data
-    streakData: {
-        currentStreak: 0,
-        longestStreak: 0,
-        freezesAvailable: 0,
-        lastActivityDate: null,
-        streakHistory: [], // Array of dates
-        questionsToday: 0,
-        dailyGoal: 3 // Minimum for streak
-    },
-
-    // NEW: Bias mastery tracking
-    biasProfile: {},
-
-    // NEW: Daily challenge
-    dailyChallenge: {
-        questions: [],
-        completed: false,
-        date: null
-    },
-
-    // NEW: Question history for spaced repetition
-    questionHistory: [],
-    reviewQueue: [],
-
-    // Initialize the application
-    async init() {
-        try {
-            const response = await fetch('financial_education_game.json');
-            this.quizData = await response.json();
-            this.loadProgress();
-            this.initializeBiasProfile();
-            this.checkDailyStreak();
-            this.generateDailyChallenge();
-            this.updateProgressBar();
-            this.showStart();
-        } catch (error) {
-            console.error('Error loading quiz data:', error);
-            alert('Failed to load quiz data. Please refresh the page.');
-        }
-    },
-
-    // Initialize bias profile if not exists
-    initializeBiasProfile() {
-        const allBiases = Object.keys(this.quizData.concepts);
-        allBiases.forEach(biasId => {
-            if (!this.biasProfile[biasId]) {
-                this.biasProfile[biasId] = {
-                    questionsAnswered: 0,
-                    correctAnswers: 0,
-                    accuracy: 0,
-                    masteryLevel: 'novice',
-                    lastTested: null,
-                    improvementTrend: 'new',
-                    recentAccuracy: [] // Last 10 answers
-                };
-            }
-        });
-    },
-
-    // Check and update daily streak
-    checkDailyStreak() {
-        const today = new Date().toDateString();
-        const lastDate = this.streakData.lastActivityDate;
-
-        if (!lastDate) {
-            // First time user
-            this.streakData.currentStreak = 0;
-            this.streakData.questionsToday = 0;
-            return;
-        }
-
-        const lastActivityDate = new Date(lastDate);
-        const todayDate = new Date(today);
-        const diffTime = todayDate - lastActivityDate;
-        const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
-
-        if (diffDays === 0) {
-            // Same day - just continue
-            return;
-        } else if (diffDays === 1) {
-            // Yesterday - check if daily goal was met
-            if (this.streakData.questionsToday >= this.streakData.dailyGoal) {
-                // Streak continues!
-                this.streakData.currentStreak++;
-                this.checkStreakMilestones();
-            } else {
-                // Missed goal - check for freeze
-                if (this.streakData.freezesAvailable > 0) {
-                    // Auto-use freeze
-                    this.streakData.freezesAvailable--;
-                    this.showNotification('🛡️ Streak Protected!',
-                        `Your streak freeze was used. You have ${this.streakData.freezesAvailable} left.`,
-                        'success');
-                    this.streakData.currentStreak++;
-                } else {
-                    // Streak broken :(
-                    this.handleStreakBreak();
-                }
-            }
-            // Reset for today
-            this.streakData.questionsToday = 0;
-        } else if (diffDays > 1) {
-            // Multiple days missed - check freezes
-            const freezesNeeded = diffDays - 1;
-            if (this.streakData.freezesAvailable >= freezesNeeded) {
-                // Use multiple freezes
-                this.streakData.freezesAvailable -= freezesNeeded;
-                this.streakData.currentStreak += diffDays;
-                this.showNotification('🛡️ Multiple Freezes Used',
-                    `${freezesNeeded} streak freezes were used. You have ${this.streakData.freezesAvailable} left.`,
-                    'success');
-            } else {
-                // Not enough freezes - streak broken
-                this.handleStreakBreak();
-            }
-            this.streakData.questionsToday = 0;
-        }
-    },
-
-    // Handle streak break
-    handleStreakBreak() {
-        const oldStreak = this.streakData.currentStreak;
-        if (oldStreak > this.streakData.longestStreak) {
-            this.streakData.longestStreak = oldStreak;
-        }
-
-        this.streakData.currentStreak = 0;
-        this.streakData.questionsToday = 0;
-
-        if (oldStreak >= 7) {
-            this.showNotification('Streak Ended',
-                `Your ${oldStreak}-day streak ended. But don't worry - start fresh today! 💪`,
-                'info');
-        }
-    },
-
-    // Check streak milestones and award freezes
-    checkStreakMilestones() {
-        const streak = this.streakData.currentStreak;
-        const coins = this.getCurrency('coins');
-
-        // Award freezes at milestones
-        if (streak === 7) {
-            this.awardFreeze(1, '7-day streak!');
-            this.addCurrency('coins', 500);
-            this.awardBadge('week-warrior', 'Week Warrior', 'Completed 7-day streak!');
-        } else if (streak === 30) {
-            this.awardFreeze(5, '30-day streak!');
-            this.addCurrency('coins', 2500);
-            this.awardBadge('monthly-master', 'Monthly Master', 'Completed 30-day streak!');
-        } else if (streak === 100) {
-            this.awardFreeze(10, '100-day streak!');
-            this.addCurrency('coins', 10000);
-            this.awardBadge('centurion', 'Centurion', 'Completed 100-day streak!');
-        } else if (streak % 7 === 0 && streak > 0) {
-            // Every week, award 1 freeze
-            this.awardFreeze(1, 'Perfect week!');
-        }
-
-        // Update longest streak
-        if (streak > this.streakData.longestStreak) {
-            this.streakData.longestStreak = streak;
-        }
-    },
-
-    // Award streak freeze
-    awardFreeze(count, reason) {
-        const maxFreezes = 5;
-        const before = this.streakData.freezesAvailable;
-        this.streakData.freezesAvailable = Math.min(maxFreezes, this.streakData.freezesAvailable + count);
-        const actual = this.streakData.freezesAvailable - before;
-
-        if (actual > 0) {
-            this.showNotification('🛡️ Streak Freeze Earned!',
-                `You earned ${actual} streak freeze${actual > 1 ? 's' : ''} for ${reason}`,
-                'success');
-        }
-    },
-
-    // Award badge
-    awardBadge(id, name, description) {
-        if (!this.earnedBadges.find(b => b.id === id)) {
-            this.earnedBadges.push({ id, name, description, earnedAt: new Date() });
-            this.showNotification('🏆 Badge Unlocked!',
-                `${name}: ${description}`,
-                'success');
-        }
-    },
-
-    // Generate daily challenge
-    generateDailyChallenge() {
-        const today = new Date().toDateString();
-
-        // Check if already generated today
-        if (this.dailyChallenge.date === today && this.dailyChallenge.questions.length > 0) {
-            return;
-        }
-
-        // Generate new daily challenge
-        const questions = this.selectAdaptiveQuestions(3);
-
-        this.dailyChallenge = {
-            questions: questions,
-            completed: false,
-            date: today
-        };
-
-        this.saveProgress();
-    },
-
-    // Select questions adaptively based on weak areas
-    selectAdaptiveQuestions(count) {
-        const allQuestions = [];
-        this.quizData.modules.forEach(module => {
-            module.questions.forEach(q => {
-                allQuestions.push({ ...q, moduleId: module.moduleId });
-            });
-        });
-
-        // Get weak areas (accuracy < 70% and at least 3 attempts)
-        const weakBiases = Object.keys(this.biasProfile).filter(biasId => {
-            const profile = this.biasProfile[biasId];
-            return profile.questionsAnswered >= 3 && profile.accuracy < 0.7;
-        });
-
-        // Get untested biases
-        const untestedBiases = Object.keys(this.biasProfile).filter(biasId => {
-            return this.biasProfile[biasId].questionsAnswered < 3;
-        });
-
-        // Get questions for review (wrong in the past)
-        const reviewQuestions = this.getQuestionsForReview();
-
-        const selected = [];
-
-        // Priority 1: Review question (40% - 1 question if count=3)
-        if (reviewQuestions.length > 0 && selected.length < count) {
-            const reviewQ = reviewQuestions[Math.floor(Math.random() * reviewQuestions.length)];
-            const question = allQuestions.find(q => q.id === reviewQ.questionId);
-            if (question && !selected.find(q => q.id === question.id)) {
-                selected.push({ ...question, isReview: true });
-            }
-        }
-
-        // Priority 2: Weak area question (40% - 1 question)
-        if (weakBiases.length > 0 && selected.length < count) {
-            const weakBias = weakBiases[Math.floor(Math.random() * weakBiases.length)];
-            const weakQuestions = allQuestions.filter(q =>
-                q.concepts && q.concepts.includes(weakBias) &&
-                !selected.find(sq => sq.id === q.id)
-            );
-            if (weakQuestions.length > 0) {
-                const weakQ = weakQuestions[Math.floor(Math.random() * weakQuestions.length)];
-                selected.push({ ...weakQ, isWeakArea: true, targetBias: weakBias });
-            }
-        }
-
-        // Priority 3: New/exploration (20% - remaining)
-        while (selected.length < count) {
-            if (untestedBiases.length > 0) {
-                const newBias = untestedBiases[Math.floor(Math.random() * untestedBiases.length)];
-                const newQuestions = allQuestions.filter(q =>
-                    q.concepts && q.concepts.includes(newBias) &&
-                    !selected.find(sq => sq.id === q.id)
-                );
-                if (newQuestions.length > 0) {
-                    const newQ = newQuestions[Math.floor(Math.random() * newQuestions.length)];
-                    selected.push({ ...newQ, isNew: true });
-                    continue;
-                }
-            }
-
-            // Fallback: random question
-            const randomQ = allQuestions[Math.floor(Math.random() * allQuestions.length)];
-            if (!selected.find(q => q.id === randomQ.id)) {
-                selected.push(randomQ);
-            }
-        }
-
-        return selected;
-    },
-
-    // Get questions due for review (spaced repetition)
-    getQuestionsForReview() {
-        const today = new Date();
-        return this.reviewQueue.filter(item => {
-            const reviewDate = new Date(item.nextReviewDate);
-            return reviewDate <= today;
-        });
-    },
-
-    // Record answer and update bias profile
-    recordAnswer(question, isCorrect, timeSpent) {
-        const today = new Date();
-
-        // Update question history
-        this.questionHistory.push({
-            questionId: question.id,
-            correct: isCorrect,
-            timestamp: today,
-            timeSpent: timeSpent
-        });
-
-        // Update bias profile
-        question.concepts.forEach(biasId => {
-            if (this.biasProfile[biasId]) {
-                const profile = this.biasProfile[biasId];
-                profile.questionsAnswered++;
-                if (isCorrect) profile.correctAnswers++;
-                profile.accuracy = profile.correctAnswers / profile.questionsAnswered;
-                profile.lastTested = today;
-
-                // Track recent accuracy (last 10)
-                profile.recentAccuracy.push(isCorrect ? 1 : 0);
-                if (profile.recentAccuracy.length > 10) {
-                    profile.recentAccuracy.shift();
-                }
-
-                // Update mastery level
-                profile.masteryLevel = this.calculateMasteryLevel(profile.accuracy);
-
-                // Update trend
-                if (profile.questionsAnswered >= 10) {
-                    const recent = profile.recentAccuracy.slice(-5).reduce((a,b) => a+b, 0) / 5;
-                    const older = profile.recentAccuracy.slice(0, 5).reduce((a,b) => a+b, 0) / 5;
-                    if (recent > older + 0.1) profile.improvementTrend = 'improving';
-                    else if (recent < older - 0.1) profile.improvementTrend = 'declining';
-                    else profile.improvementTrend = 'stable';
-                }
-            }
-        });
-
-        // Add to review queue if wrong
-        if (!isCorrect) {
-            this.addToReviewQueue(question.id, 1); // Review in 1 day
-        }
-
-        // Update streak data
-        this.streakData.questionsToday++;
-        this.streakData.lastActivityDate = today.toDateString();
-
-        // Check for freeze earning (10 questions in one day)
-        if (this.streakData.questionsToday === 10) {
-            this.awardFreeze(1, 'answering 10 questions today!');
-        }
-
-        this.saveProgress();
-    },
-
-    // Calculate mastery level
-    calculateMasteryLevel(accuracy) {
-        if (accuracy >= 0.90) return 'mastered';
-        if (accuracy >= 0.80) return 'proficient';
-        if (accuracy >= 0.61) return 'competent';
-        if (accuracy >= 0.26) return 'developing';
-        return 'novice';
-    },
-
-    // Add question to review queue
-    addToReviewQueue(questionId, daysUntilReview) {
-        const reviewDate = new Date();
-        reviewDate.setDate(reviewDate.getDate() + daysUntilReview);
-
-        // Remove if already in queue
-        this.reviewQueue = this.reviewQueue.filter(item => item.questionId !== questionId);
-
-        // Add with new review date
-        this.reviewQueue.push({
-            questionId: questionId,
-            nextReviewDate: reviewDate.toDateString(),
-            reviewCount: 0
-        });
-    },
-
-    // Currency system
-    currency: {
-        coins: 0,
-        gems: 0,
-        xp: 0
-    },
-
-    addCurrency(type, amount) {
-        if (!this.currency[type]) this.currency[type] = 0;
-        this.currency[type] += amount;
-        this.saveProgress();
-
-        // Show notification for significant gains
-        if (amount >= 100) {
-            this.showNotification(`+${amount} ${type}!`, '', 'success');
-        }
-    },
-
-    getCurrency(type) {
-        return this.currency[type] || 0;
-    },
-
-    // Show notification
-    showNotification(title, message, type = 'info') {
-        // Create notification element
-        const notification = document.createElement('div');
-        notification.className = `notification notification-${type}`;
-        notification.innerHTML = `
-            <div class="notification-title">${title}</div>
-            ${message ? `<div class="notification-message">${message}</div>` : ''}
-        `;
-
-        document.body.appendChild(notification);
-
-        // Animate in
-        setTimeout(() => notification.classList.add('show'), 10);
-
-        // Remove after 4 seconds
-        setTimeout(() => {
-            notification.classList.remove('show');
-            setTimeout(() => notification.remove(), 300);
-        }, 4000);
-    },
-
-    // Save progress to localStorage
-    saveProgress() {
-        const progress = {
-            moduleScores: this.moduleScores,
-            totalScore: this.totalScore,
-            earnedBadges: this.earnedBadges,
-            streakData: this.streakData,
-            biasProfile: this.biasProfile,
-            dailyChallenge: this.dailyChallenge,
-            questionHistory: this.questionHistory.slice(-100), // Keep last 100
-            reviewQueue: this.reviewQueue,
-            currency: this.currency
-        };
-        localStorage.setItem('quizProgress', JSON.stringify(progress));
-    },
-
-    // Load progress from localStorage
-    loadProgress() {
-        const saved = localStorage.getItem('quizProgress');
-        if (saved) {
-            const progress = JSON.parse(saved);
-            this.moduleScores = progress.moduleScores || {};
-            this.totalScore = progress.totalScore || 0;
-            this.earnedBadges = progress.earnedBadges || [];
-            this.streakData = progress.streakData || this.streakData;
-            this.biasProfile = progress.biasProfile || {};
-            this.dailyChallenge = progress.dailyChallenge || this.dailyChallenge;
-            this.questionHistory = progress.questionHistory || [];
-            this.reviewQueue = progress.reviewQueue || [];
-            this.currency = progress.currency || { coins: 0, gems: 0, xp: 0 };
-        }
-    },
-
-    // Update progress bar
-    updateProgressBar() {
-        const level = this.getCurrentLevel();
-        const nextLevel = this.getNextLevel();
-
-        document.getElementById('currentLevel').textContent = level.name;
-        document.getElementById('currentScore').textContent = `${this.totalScore} points`;
-
-        // Calculate progress to next level
-        let progressPercent = 0;
-        if (nextLevel) {
-            const currentMin = level.minimumScore;
-            const nextMin = nextLevel.minimumScore;
-            const range = nextMin - currentMin;
-            const current = this.totalScore - currentMin;
-            progressPercent = Math.min(100, (current / range) * 100);
-        } else {
-            progressPercent = 100;
-        }
-
-        document.getElementById('progressFill').style.width = `${progressPercent}%`;
-
-        // Update streak display if exists
-        this.updateStreakDisplay();
-    },
-
-    // Update streak display
-    updateStreakDisplay() {
-        const streakEl = document.getElementById('streakDisplay');
-        if (streakEl) {
-            const streak = this.streakData.currentStreak;
-            const freezes = this.streakData.freezesAvailable;
-            const questionsToday = this.streakData.questionsToday;
-            const goal = this.streakData.dailyGoal;
-
-            let streakHTML = '';
-            if (streak > 0) {
-                streakHTML = `
-                    <div class="streak-info">
-                        <span class="streak-flame">🔥 ${streak} day${streak !== 1 ? 's' : ''}</span>
-                        ${freezes > 0 ? `<span class="streak-freezes">🛡️ ×${freezes}</span>` : ''}
-                    </div>
-                    <div class="streak-progress-text">${questionsToday}/${goal} questions today</div>
-                `;
-            } else {
-                streakHTML = `
-                    <div class="streak-info">
-                        <span class="streak-start">Start your streak! 🚀</span>
-                    </div>
-                    <div class="streak-progress-text">${questionsToday}/${goal} questions today</div>
-                `;
-            }
-
-            streakEl.innerHTML = streakHTML;
-        }
-    },
-
-    // Get current level based on score
-    getCurrentLevel() {
-        const levels = this.quizData.gamification.levels;
-        for (let i = levels.length - 1; i >= 0; i--) {
-            if (this.totalScore >= levels[i].minimumScore) {
-                if (levels[i].maximumScore === null || this.totalScore <= levels[i].maximumScore) {
-                    return levels[i];
-                }
-            }
-        }
-        return levels[0];
-    },
-
-    // Get next level
-    getNextLevel() {
-        const levels = this.quizData.gamification.levels;
-        const currentLevel = this.getCurrentLevel();
-        const currentIndex = levels.findIndex(l => l.id === currentLevel.id);
-        return currentIndex < levels.length - 1 ? levels[currentIndex + 1] : null;
-    },
-
-    // Screen Management
-    showScreen(screenId) {
-        document.querySelectorAll('.screen').forEach(screen => {
-            screen.classList.remove('active');
-        });
-        document.getElementById(screenId).classList.add('active');
-    },
-
-    showStart() {
-        this.showScreen('startScreen');
-        this.updateStreakDisplay();
-    },
-
-    showModuleSelection() {
-        this.showScreen('moduleScreen');
-        this.renderModuleList();
-    },
-
-    showDashboard() {
-        this.showScreen('dashboardScreen');
-        this.renderDashboard();
-    },
-
-    // NEW: Show daily challenge
-    showDailyChallenge() {
-        this.showScreen('dailyChallengeScreen');
-        this.renderDailyChallenge();
-    },
-
-    // NEW: Render daily challenge
-    renderDailyChallenge() {
-        const container = document.getElementById('dailyChallengeContainer');
-        if (!container) return;
-
-        const challenge = this.dailyChallenge;
-
-        if (challenge.completed) {
-            container.innerHTML = `
-                <div class="challenge-completed">
-                    <h2>✅ Today's Challenge Complete!</h2>
-                    <p>Great job! Come back tomorrow for a new challenge.</p>
-                    <p>Current streak: 🔥 ${this.streakData.currentStreak} days</p>
-                    <button class="btn btn-primary" onclick="app.showModuleSelection()">
-                        Practice More
-                    </button>
-                </div>
-            `;
-            return;
-        }
-
-        let html = '<h2>Today\'s Challenge</h2>';
-        html += `<p class="challenge-description">Complete these ${challenge.questions.length} questions to maintain your streak!</p>`;
-
-        html += '<div class="challenge-questions">';
-        challenge.questions.forEach((q, index) => {
-            let badge = '';
-            if (q.isReview) badge = '<span class="question-badge review">Review</span>';
-            else if (q.isWeakArea) badge = '<span class="question-badge weak">Weak Area</span>';
-            else if (q.isNew) badge = '<span class="question-badge new">New</span>';
-
-            html += `
-                <div class="challenge-question-item" onclick="app.startDailyChallengeQuestion(${index})">
-                    <span class="question-number">Question ${index + 1}</span>
-                    ${badge}
-                    <span class="question-arrow">→</span>
-                </div>
-            `;
-        });
-        html += '</div>';
-
-        container.innerHTML = html;
-    },
-
-    // Start daily challenge question
-    startDailyChallengeQuestion(index) {
-        this.currentModule = {
-            title: "Daily Challenge",
-            description: "Personalized questions based on your learning",
-            questions: this.dailyChallenge.questions
-        };
-        this.currentQuestionIndex = index;
-        this.selectedAnswers = [];
-        this.showScreen('quizScreen');
-        this.renderQuestion();
-    },
-
-    // Render module selection
-    renderModuleList() {
-        const container = document.getElementById('moduleList');
-        container.innerHTML = '';
-
-        this.quizData.modules.forEach((module, index) => {
-            const card = document.createElement('div');
-            card.className = 'module-card';
-
-            const isCompleted = this.moduleScores[module.moduleId] !== undefined;
-            if (isCompleted) {
-                card.classList.add('completed');
-            }
-
-            const score = this.moduleScores[module.moduleId] || 0;
-            const totalPoints = module.questions.reduce((sum, q) => sum + q.points, 0);
-            const percentage = totalPoints > 0 ? Math.round((score / totalPoints) * 100) : 0;
-
-            card.innerHTML = `
-                <h3>${module.title}</h3>
-                <p>${module.description}</p>
-                <div class="module-stats">
-                    <span>${module.questions.length} questions</span>
-                    ${isCompleted ? `<span>${percentage}% complete</span>` : ''}
-                </div>
-                ${percentage >= 90 ? '<div class="module-badge">🏆 Mastered</div>' : ''}
-            `;
-
-            card.onclick = () => this.startModule(module.moduleId);
-            container.appendChild(card);
-        });
-    },
-
-    // Start a module
-    startModule(moduleId) {
-        this.currentModule = this.quizData.modules.find(m => m.moduleId === moduleId);
-        this.currentQuestionIndex = 0;
-        this.selectedAnswers = [];
-        this.showScreen('quizScreen');
-        this.renderQuestion();
-    },
-
-    // Render current question
-    renderQuestion() {
-        const question = this.currentModule.questions[this.currentQuestionIndex];
-
-        document.getElementById('moduleTitle').textContent = this.currentModule.title;
-        document.getElementById('moduleDescription').textContent = this.currentModule.description;
-        document.getElementById('questionNumber').textContent =
-            `Question ${this.currentQuestionIndex + 1} of ${this.currentModule.questions.length}`;
-        document.getElementById('questionText').textContent = question.text;
-
-        // Show question context if from daily challenge
-        let contextHTML = '';
-        if (question.isReview) {
-            contextHTML = '<div class="question-context">🔄 You got this wrong before - let\'s review!</div>';
-        } else if (question.isWeakArea) {
-            const biasName = this.quizData.concepts[question.targetBias]?.name || 'this bias';
-            contextHTML = `<div class="question-context">⚠️ Practicing ${biasName} (your weak area)</div>`;
-        } else if (question.isNew) {
-            contextHTML = '<div class="question-context">✨ Exploring a new concept!</div>';
-        }
-
-        const contextContainer = document.getElementById('questionContext');
-        if (contextContainer) {
-            contextContainer.innerHTML = contextHTML;
-        }
-
-        // Render options
-        const container = document.getElementById('optionsContainer');
-        container.innerHTML = '';
-
-        const isMultipleChoice = Array.isArray(question.correctAnswer);
-        const inputType = isMultipleChoice ? 'checkbox' : 'radio';
-
-        // Add instruction text
-        const instructionDiv = document.createElement('div');
-        instructionDiv.className = 'answer-instruction';
-        instructionDiv.innerHTML = isMultipleChoice
-            ? '☑️ <strong>Select all that apply</strong>'
-            : '⭕ <strong>Select one answer</strong>';
-        container.appendChild(instructionDiv);
-
-        question.options.forEach(option => {
-            const optionDiv = document.createElement('div');
-            optionDiv.className = 'option';
-            optionDiv.innerHTML = `
-                <input type="${inputType}" name="answer" value="${option.id}" id="option-${option.id}">
-                <label for="option-${option.id}" class="option-text">${option.text}</label>
-            `;
-
-            optionDiv.onclick = (e) => {
-                if (e.target.tagName !== 'INPUT') {
-                    const input = optionDiv.querySelector('input');
-                    if (inputType === 'radio') {
-                        document.querySelectorAll('.option').forEach(o => o.classList.remove('selected'));
-                        input.checked = true;
-                        optionDiv.classList.add('selected');
-                    } else {
-                        input.checked = !input.checked;
-                        optionDiv.classList.toggle('selected');
-                    }
-                }
-            };
-
-            const input = optionDiv.querySelector('input');
-            input.onchange = () => {
-                if (inputType === 'checkbox') {
-                    optionDiv.classList.toggle('selected', input.checked);
-                } else {
-                    document.querySelectorAll('.option').forEach(o => o.classList.remove('selected'));
-                    if (input.checked) {
-                        optionDiv.classList.add('selected');
-                    }
-                }
-            };
-
-            container.appendChild(optionDiv);
-        });
-
-        // Reset feedback card
-        document.getElementById('feedbackCard').style.display = 'none';
-        document.getElementById('submitAnswer').style.display = 'block';
-
-        // Track start time for answer duration
-        this.questionStartTime = Date.now();
-    },
-
-    // Submit answer
-    submitAnswer() {
-        const question = this.currentModule.questions[this.currentQuestionIndex];
-        const selectedInputs = document.querySelectorAll('input[name="answer"]:checked');
-
-        if (selectedInputs.length === 0) {
-            alert('Please select an answer before submitting.');
-            return;
-        }
-
-        const userAnswers = Array.from(selectedInputs).map(input => input.value);
-        const correctAnswer = Array.isArray(question.correctAnswer)
-            ? question.correctAnswer
-            : [question.correctAnswer];
-
-        // Check if answer is correct
-        const isCorrect = this.arraysEqual(userAnswers.sort(), correctAnswer.sort());
-
-        // Calculate time spent
-        const timeSpent = Math.floor((Date.now() - this.questionStartTime) / 1000);
-
-        // Record answer in adaptive learning system
-        this.recordAnswer(question, isCorrect, timeSpent);
-
-        // Award points and coins
-        if (isCorrect) {
-            this.addCurrency('coins', question.points);
-            this.addCurrency('xp', question.points * 2);
-        } else {
-            // Consolation coins
-            this.addCurrency('coins', Math.floor(question.points / 3));
-        }
-
-        // Store result
-        this.selectedAnswers.push({
-            questionId: question.id,
-            userAnswers: userAnswers,
-            isCorrect: isCorrect,
-            points: isCorrect ? question.points : 0
-        });
-
-        // Show feedback
-        this.showFeedback(isCorrect, question);
-
-        // Hide submit button
-        document.getElementById('submitAnswer').style.display = 'none';
-
-        // Mark options as correct/incorrect
-        document.querySelectorAll('.option').forEach(optionDiv => {
-            const input = optionDiv.querySelector('input');
-            const optionId = input.value;
-
-            if (correctAnswer.includes(optionId)) {
-                optionDiv.classList.add('correct');
-            } else if (userAnswers.includes(optionId)) {
-                optionDiv.classList.add('incorrect');
-            }
-
-            input.disabled = true;
-            optionDiv.style.cursor = 'default';
-        });
-
-        // Update streak display
-        this.updateStreakDisplay();
-    },
-
-    // Show feedback
-    showFeedback(isCorrect, question) {
-        const feedbackCard = document.getElementById('feedbackCard');
-        const feedbackContent = document.getElementById('feedbackContent');
-
-        feedbackCard.className = 'feedback-card';
-        feedbackCard.classList.add(isCorrect ? 'correct' : 'incorrect');
-
-        const feedbackText = isCorrect ? question.feedbackCorrect : question.feedbackIncorrect;
-        const coins = isCorrect ? question.points : Math.floor(question.points / 3);
-        const resultText = isCorrect
-            ? `<strong>✓ Correct!</strong> (+${question.points} coins, +${question.points * 2} XP)<br><br>`
-            : `<strong>Not quite right.</strong> (+${coins} coins for trying)<br><br>`;
-
-        feedbackContent.innerHTML = resultText + feedbackText;
-        feedbackCard.style.display = 'block';
-    },
-
-    // Move to next question
-    nextQuestion() {
-        this.currentQuestionIndex++;
-
-        if (this.currentQuestionIndex < this.currentModule.questions.length) {
-            this.renderQuestion();
-        } else {
-            this.showModuleResults();
-        }
-    },
-
-    // Show module results
-    showModuleResults() {
-        const moduleScore = this.selectedAnswers.reduce((sum, answer) => sum + answer.points, 0);
-        const totalPoints = this.currentModule.questions.reduce((sum, q) => sum + q.points, 0);
-        const percentage = Math.round((moduleScore / totalPoints) * 100);
-
-        // Update scores
-        const previousScore = this.moduleScores[this.currentModule.moduleId] || 0;
-        this.moduleScores[this.currentModule.moduleId] = moduleScore;
-        this.totalScore = this.totalScore - previousScore + moduleScore;
-
-        // Check for badges
-        const newBadge = this.checkForBadge(this.currentModule.moduleId, percentage);
-
-        // Save progress
-        this.saveProgress();
-        this.updateProgressBar();
-
-        // Show results screen
-        this.showScreen('resultsScreen');
-        document.getElementById('moduleScore').textContent = moduleScore;
-
-        // Show badge if earned
-        const badgeDisplay = document.getElementById('badgeEarned');
-        if (newBadge) {
-            badgeDisplay.style.display = 'block';
-            badgeDisplay.querySelector('.badge-name').textContent = newBadge.name;
-        } else {
-            badgeDisplay.style.display = 'none';
-        }
-
-        // Show concepts summary
-        this.renderConceptsSummary();
-    },
-
-    // Check for earned badges
-    checkForBadge(moduleId, percentage) {
-        const badges = this.quizData.gamification.badges;
-
-        for (const badge of badges) {
-            // Check if already earned
-            if (this.earnedBadges.find(b => b.id === badge.id)) {
-                continue;
-            }
-
-            // Check module-specific badges
-            if (badge.requirements.moduleId === moduleId && percentage >= badge.requirements.minimumScore) {
-                this.earnedBadges.push({
-                    id: badge.id,
-                    name: badge.name,
-                    description: badge.description
-                });
-                return badge;
-            }
-
-            // Check overall badge
-            if (badge.requirements.allModules) {
-                const allModuleScores = Object.values(this.moduleScores);
-                if (allModuleScores.length === this.quizData.modules.length) {
-                    const totalEarned = allModuleScores.reduce((sum, score) => sum + score, 0);
-                    const totalPossible = this.quizData.modules.reduce((sum, module) =>
-                        sum + module.questions.reduce((qSum, q) => qSum + q.points, 0), 0);
-                    const overallPercentage = Math.round((totalEarned / totalPossible) * 100);
-
-                    if (overallPercentage >= badge.requirements.minimumScore) {
-                        this.earnedBadges.push({
-                            id: badge.id,
-                            name: badge.name,
-                            description: badge.description
-                        });
-                        return badge;
-                    }
-                }
-            }
-        }
-
-        return null;
-    },
-
-    // Render concepts summary
-    renderConceptsSummary() {
-        const container = document.getElementById('conceptsSummary');
-        const conceptsInModule = new Set();
-
-        this.currentModule.questions.forEach(q => {
-            q.concepts.forEach(concept => conceptsInModule.add(concept));
-        });
-
-        if (conceptsInModule.size === 0) {
-            container.innerHTML = '';
-            return;
-        }
-
-        let html = '<h3>Concepts Covered</h3>';
-        conceptsInModule.forEach(conceptId => {
-            const concept = this.quizData.concepts[conceptId];
-            const profile = this.biasProfile[conceptId];
-            if (concept && profile) {
-                const masteryBadge = this.getMasteryBadge(profile.masteryLevel);
-                html += `
-                    <div class="concept-item">
-                        <div class="concept-name">${concept.name} ${masteryBadge}</div>
-                        <div class="concept-description">${concept.description}</div>
-                        <div class="concept-stats">Accuracy: ${Math.round(profile.accuracy * 100)}% (${profile.questionsAnswered} attempts)</div>
-                    </div>
-                `;
-            }
-        });
-
-        container.innerHTML = html;
-    },
-
-    // Get mastery badge emoji
-    getMasteryBadge(level) {
-        const badges = {
-            'novice': '🌱',
-            'developing': '📈',
-            'competent': '⭐',
-            'proficient': '🏅',
-            'mastered': '🏆'
-        };
-        return badges[level] || '';
-    },
-
-    // Render dashboard
-    renderDashboard() {
-        // Update stats
-        const level = this.getCurrentLevel();
-        document.getElementById('totalScore').textContent = this.getCurrency('coins');
-        document.getElementById('levelDisplay').textContent = level.name.replace(' Investor', '');
-        document.getElementById('badgesEarned').textContent = this.earnedBadges.length;
-
-        // Render bias mastery
-        this.renderBiasMastery();
-
-        // Render module progress
-        const progressList = document.getElementById('moduleProgressList');
-        progressList.innerHTML = '';
-
-        this.quizData.modules.forEach(module => {
-            const score = this.moduleScores[module.moduleId] || 0;
-            const totalPoints = module.questions.reduce((sum, q) => sum + q.points, 0);
-            const percentage = totalPoints > 0 ? Math.round((score / totalPoints) * 100) : 0;
-
-            const item = document.createElement('div');
-            item.className = 'module-progress-item';
-            item.innerHTML = `
-                <div class="module-progress-header">
-                    <span class="module-progress-title">${module.title}</span>
-                    <span class="module-progress-score">${score}/${totalPoints} points (${percentage}%)</span>
-                </div>
-                <div class="module-progress-bar">
-                    <div class="module-progress-fill" style="width: ${percentage}%"></div>
-                </div>
-            `;
-            progressList.appendChild(item);
-        });
-
-        // Render badges
-        const badgesList = document.getElementById('badgesList');
-        badgesList.innerHTML = '';
-
-        this.quizData.gamification.badges.forEach(badge => {
-            const isEarned = this.earnedBadges.find(b => b.id === badge.id);
-            const item = document.createElement('div');
-            item.className = `badge-item ${isEarned ? 'earned' : ''}`;
-            item.innerHTML = `
-                <div class="badge-icon">🏆</div>
-                <div class="badge-title">${badge.name}</div>
-                <div class="badge-desc">${badge.description}</div>
-            `;
-            badgesList.appendChild(item);
-        });
-    },
-
-    // NEW: Render bias mastery chart
-    renderBiasMastery() {
-        const container = document.getElementById('biasMasteryChart');
-        if (!container) return;
-
-        let html = '<h3>Your Bias Mastery Profile</h3>';
-        html += '<div class="bias-mastery-list">';
-
-        const biases = Object.entries(this.biasProfile)
-            .filter(([id, profile]) => profile.questionsAnswered > 0)
-            .sort((a, b) => a[1].accuracy - b[1].accuracy); // Sort by accuracy (weak first)
-
-        if (biases.length === 0) {
-            html += '<p>Start answering questions to see your mastery profile!</p>';
-        } else {
-            biases.forEach(([biasId, profile]) => {
-                const concept = this.quizData.concepts[biasId];
-                if (!concept) return;
-
-                const accuracy = Math.round(profile.accuracy * 100);
-                const masteryBadge = this.getMasteryBadge(profile.masteryLevel);
-                const trendEmoji = profile.improvementTrend === 'improving' ? '📈' :
-                                   profile.improvementTrend === 'declining' ? '📉' : '➡️';
-
-                html += `
-                    <div class="bias-mastery-item">
-                        <div class="bias-mastery-header">
-                            <span class="bias-name">${concept.name} ${masteryBadge}</span>
-                            <span class="bias-accuracy">${accuracy}% ${trendEmoji}</span>
-                        </div>
-                        <div class="bias-mastery-bar">
-                            <div class="bias-mastery-fill mastery-${profile.masteryLevel}"
-                                 style="width: ${accuracy}%"></div>
-                        </div>
-                        <div class="bias-attempts">${profile.questionsAnswered} questions • ${profile.masteryLevel}</div>
-                    </div>
-                `;
-            });
-        }
-
-        html += '</div>';
-        container.innerHTML = html;
-    },
-
-    // Utility: Compare arrays
-    arraysEqual(a, b) {
-        if (a.length !== b.length) return false;
-        for (let i = 0; i < a.length; i++) {
-            if (a[i] !== b[i]) return false;
-        }
-        return true;
-    }
+import * as E from './engine.js?v=2';
+
+const PUBLIC_URL = 'https://bencharoenwong.github.io/behavioral-finance-quiz/';
+const KEY = 'bfq2';
+const main = document.getElementById('main');
+const fresh = () => ({ instinct: {}, answers: {}, cleared: {}, ranges: {}, submitted: {}, desk: null, deskResult: null, markets: 0, name: '', className: '' });
+let quiz, questions, state = fresh();
+let pick = null, shown = null, reviewId = null;   // the option picked, and the case whose feedback is on screen
+
+/* ---------- small helpers ---------- */
+const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pct = x => Math.round(x * 100) + '%';
+const usd = x => '$' + Math.round(x).toLocaleString('en-US');
+const signed = x => (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x);
+const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
+const slug = s => s.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30).replace(/-+$/, '');
+const bias = id => quiz.concepts[id];
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* private browsing: play on without saving */ } };
+const bar = (share, target) => `<span class="track"><i style="width:${Math.max(0, Math.min(1, share)) * 100}%"></i>${target === undefined ? '' : `<u style="left:calc(${target * 100}% - 1.5px)"></u>`}</span>`;
+
+function show(html, focus = true) {
+    main.innerHTML = html;
+    if (!focus) return;
+    scrollTo(0, 0);
+    const h = main.querySelector('h1');
+    if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
+}
+async function copy(text, button) {
+    const label = button.textContent;
+    try { await navigator.clipboard.writeText(text); button.textContent = 'Copied'; }
+    catch { button.textContent = 'Select the text and copy it'; }
+    setTimeout(() => { button.textContent = label; }, 2000);
+}
+
+/* ---------- home ---------- */
+const HEROES = {
+    gain: { h: 'You can take one of these. Which?', key: 'gain', word: 'win', sign: '' },
+    loss: { h: 'Now you have to take one of these. Which?', key: 'loss', word: 'lose', sign: '−' }
 };
+const oddsRow = (n, loss) => `<span class="odds ${loss ? 'loss' : ''}" aria-hidden="true">${Array.from({ length: 10 }, (_, i) => `<i class="${i < n ? '' : 'no'}"></i>`).join('')}</span>`;
+function hero() {
+    const { gain, loss, skipped } = state.instinct;
+    if (!skipped && (!gain || !loss)) {
+        const s = gain ? HEROES.loss : HEROES.gain, isLoss = s.key === 'loss';
+        const card = (id, title, note, n) => `<button class="gamble" data-do="instinct" data-side="${s.key}" data-pick="${id}"><b>${title}</b>${oddsRow(n, isLoss)}<span>${note}</span></button>`;
+        return `<h1>${s.h}</h1>
+          <p>${gain ? 'Same amounts, but now they are losses. Go with your first instinct.' : 'Two quick choices to start. There is no score, so go with your first instinct.'}</p>
+          <div class="gambles">
+            ${card('sure', `${isLoss ? 'Lose' : 'Win'} $3,000`, 'For certain.', 10)}
+            ${card('gamble', `80% chance to ${s.word} $4,000`, `And a 20% chance to ${s.word} nothing.`, 8)}
+          </div>
+          <p><button class="btn quiet" data-do="skip-instinct">Skip this</button></p>`;
+    }
+    const cta = nextStep();
+    const go = `<p class="row"><a class="btn" href="#${cta.id}">${Object.keys(state.answers).length || state.submitted.A ? 'Continue' : 'Start training'}: ${esc(cta.title)}</a></p>`;
+    if (skipped) return `<h1>Practise the decisions that cost investors money</h1><p>Short cases, a simulated market and honest feedback on how sure you should be. By the end you will have practised spotting the biases that most often trip investors.</p>${go}`;
+    const text = {
+        'sure gamble': ['You played safe to win and gambled to avoid a loss', 'So did most people in the original study. On average the first gamble was worth $3,200 against $3,000, and the second cost $3,200 against $3,000. Preferring certainty is a reasonable taste. What is striking is that it flips when the same amounts become losses. Psychologists call this the reflection effect, and it is one of several explanations offered for why investors hold on to losing shares.'],
+        'gamble gamble': ['You gambled both times', 'The first gamble has the better average: $3,200 against $3,000. The second has the worse one, costing $3,200 against $3,000. Taking a risk to escape a certain loss is very common: 92% did so in the original study.'],
+        'sure sure': ['You took the sure thing both times', 'You gave up $200 on average for certainty in the first choice, and saved $200 in the second. That is a steady dislike of risk. In the original study at most 8% chose this way.'],
+        'gamble sure': ['You took the better average both times', 'You chose $3,200 on average over $3,000, then a loss of $3,000 over an average loss of $3,200. In the original study at most 8% chose this way. One pair of choices can\'t show whether you always decide like this.']
+    }[`${gain} ${loss}`];
+    return `<h1>${text[0]}</h1><p>${text[1]}</p>
+      <div class="vs"><div><strong>80%</strong>took the sure 3,000. You ${gain === 'sure' ? 'did too' : 'did not'}.</div>
+      <div><strong>92%</strong>gambled rather than lose 3,000 for sure. You ${loss === 'gamble' ? 'did too' : 'did not'}.</div></div>
+      <p class="small">Kahneman and Tversky (1979): 95 people, imaginary stakes in Israeli pounds, when 3,000 was about a month's family income.</p>${go}`;
+}
+function steps() {
+    const list = [{ id: 'before', title: 'Range test', about: 'Ten market facts. How wide is your 90% sure? About 6 minutes.', done: !!state.submitted.A, state: state.submitted.A && `${E.rangeScore(quiz.rangeTests.A, state.ranges)} of 10 in range` }];
+    quiz.modules.forEach((m, i) => {
+        const s = E.summarise(m.questions, state.answers);
+        list.push({ id: `round-${i + 1}`, title: m.title, about: `${m.description}. Six cases, about 6 minutes.`, done: s.done === m.questions.length, state: s.done && (s.done < m.questions.length ? `${s.done} of ${m.questions.length} answered` : `${s.right} of ${s.done} right, ${signed(s.points)} points`) });
+    });
+    list.push({ id: 'desk', title: 'Trading desk', about: 'Run a portfolio for 16 quarters and see what your trades reveal. About 8 minutes.', done: !!state.deskResult, state: state.deskResult ? `Finished with ${usd(state.deskResult.value)}` : state.desk && `Quarter ${state.desk.t} of ${E.MARKET.quarters}` });
+    list.push({ id: 'after', title: 'Range test again', about: 'Ten new facts. Are your ranges closer to 90% this time?', done: !!state.submitted.B, state: state.submitted.B && `${E.rangeScore(quiz.rangeTests.B, state.ranges)} of 10 in range` });
+    return list;
+}
+const nextStep = () => steps().find(s => !s.done) || { id: 'report', title: 'your report' };
+const missed = () => questions.filter(q => state.answers[q.id] && state.answers[q.id].option !== q.correctAnswer && !state.cleared[q.id]);
+function home(focus) {
+    const list = steps(), next = nextStep().id, m = missed().length;
+    show(`<section class="hero"><div class="wrap">${hero()}</div></section>
+    <div class="wrap page">
+      ${state.className ? `<p class="note">You are in class <b>${esc(state.className)}</b>. Everyone in it trades the same market.</p>` : ''}
+      <h2 ${state.className ? 'style="margin-top:28px"' : ''}>Your training</h2>
+      <p class="soft">About 50 minutes in all. Stop whenever you like: your place is saved in this browser.</p>
+      <ol class="path">${list.map((s, i) => `<li class="${s.done ? 'done' : s.id === next ? 'next' : ''}"><a href="#${s.id}"><span class="mark" aria-hidden="true">${s.done ? '✓' : i + 1}</span><span><b>${esc(s.title)}</b><small>${esc(s.about)}</small></span><span class="state">${s.state || ''}</span></a></li>`).join('')}</ol>
+      ${m ? `<p class="row" style="margin-top:20px"><a class="btn quiet" href="#review">Try again: ${plural(m, 'missed case')}</a><span class="soft small">Best left for a day or more, so that you recall the reason and not the answer.</span></p>` : ''}
+    </div>`, focus);
+}
 
-// Initialize app when DOM is loaded
-document.addEventListener('DOMContentLoaded', () => {
-    app.init();
+/* ---------- cases ---------- */
+function caseView(q, { heading, progress, review }) {
+    const order = E.optionOrder(q), a = shown === q.id ? (review ? { option: pick, certainty: null } : state.answers[q.id]) : null;
+    const letter = i => 'ABCD'[i];
+    const head = `${progress}<h1 style="font-size:26px">${esc(heading)}</h1><p class="case" style="margin-top:14px">${esc(q.text)}</p>`;
+    if (!a) {
+        const sure = review
+            ? `<p class="row" style="margin-top:22px"><button class="btn" id="check" data-do="check" ${pick ? '' : 'disabled'}>Check answer</button></p>`
+            : `<div class="sure"><h3 id="sure-h">How sure are you?</h3><div role="group" aria-labelledby="sure-h">${Object.entries(E.CERTAINTY).map(([n, c]) => `<button data-do="answer" data-certainty="${n}" ${pick ? '' : 'disabled'}><b>${c.label}</b><small>${c.hint}</small><small>right ${signed(c.right)}</small><small>wrong ${signed(c.wrong)}</small></button>`).join('')}</div></div>`;
+        return `<div class="wrap narrow page">${head}<div class="options">${order.map((o, i) => `<button class="option" data-do="pick" data-id="${o.id}" aria-pressed="${pick === o.id}"><span class="key">${letter(i)}</span><span>${esc(o.text)}</span></button>`).join('')}</div>${sure}</div>`;
+    }
+    const ok = a.option === q.correctAnswer, points = review ? null : E.mark(ok, a.certainty);
+    const said = !review && E.CERTAINTY[a.certainty].label.toLowerCase();
+    const line = review ? (ok ? 'This one is cleared.' : 'It will come round again.')
+        : `You were ${said}: ${signed(points)} ${Math.abs(points) === 1 ? 'point' : 'points'}.` + (ok && a.certainty === 1 ? ' Check that your reason matches the explanation.' : !ok && a.certainty === 3 ? ' Confident mistakes are worth studying: people tend to remember the correction well.' : !ok && a.certainty === 1 ? ' Good call on not being sure.' : '');
+    return `<div class="wrap narrow page">${head}
+      <div class="options" style="margin-bottom:22px">${order.map((o, i) => { const right = o.id === q.correctAnswer, mine = o.id === a.option; return `<div class="option ${right ? 'right' : mine ? 'missed' : ''}"><span class="key">${letter(i)}</span><span>${esc(o.text)}</span><span class="why">${mine || right ? `<span class="tag">${mine ? (right ? 'Your answer.' : 'Your answer:') : 'Best answer.'}${o.bias ? ' ' + esc(bias(o.bias).name.toLowerCase()) + '.' : ''}</span>` : o.bias ? `<span class="tag">${esc(bias(o.bias).name)}.</span>` : ''}${esc(o.feedback)}</span></div>`; }).join('')}</div>
+      <div class="result ${ok ? 'ok' : 'no'}" id="result" tabindex="-1"><strong>${ok ? 'Right' : 'Not the best choice'}</strong>${line}</div>
+      <div class="lesson"><b>${esc(q.takeaway)}</b><p>${esc(q.source)}</p></div>
+      <p class="row" style="margin-top:22px"><button class="btn" data-do="next">Next</button></p></div>`;
+}
+function progressBar(list, current) {
+    return `<div class="progress" role="img" aria-label="Case ${list.findIndex(q => q.id === current) + 1} of ${list.length}">${list.map(q => { const a = state.answers[q.id]; return `<i class="${q.id === current && shown !== q.id ? 'now' : a ? (a.option === q.correctAnswer ? 'ok' : 'no') : ''}"></i>`; }).join('')}</div>`;
+}
+function round(n, focus) {
+    const m = quiz.modules[n - 1];
+    if (!m) return home();
+    const q = m.questions.find(x => x.id === shown) || m.questions.find(x => !state.answers[x.id]);
+    if (q) return show(caseView(q, { heading: `${m.title}: case ${m.questions.indexOf(q) + 1} of ${m.questions.length}`, progress: progressBar(m.questions, q.id) }), focus);
+    const s = E.summarise(m.questions, state.answers), next = nextStep();
+    show(`<div class="wrap narrow page"><h1>${esc(m.title)}: ${s.right} of ${s.done} right</h1>
+      <div class="stats"><div><b class="num">${signed(s.points)}</b><span>points, out of a possible 18</span></div>
+      <div><b class="num">${pct(s.accuracy)}</b><span>right</span></div>
+      </div>${certaintyBars(s.byLevel)}
+      <p class="soft" style="margin-top:10px">Six cases are too few to judge how well your confidence matches your results. Your report adds all the rounds together.</p>
+      <section class="block"><h2>What to remember</h2>${m.questions.map(x => { const ok = state.answers[x.id].option === x.correctAnswer; return `<details><summary><span>${ok ? '<span class="verdict ok">Right.</span>' : '<span class="verdict no">Missed.</span>'} ${esc(x.takeaway)}</span></summary><div><p>${esc(x.text).replace(/\n+/g, '<br>')}</p><p><b>Best answer: ${esc(x.options.find(o => o.id === x.correctAnswer).text)}.</b> ${esc(x.options.find(o => o.id === x.correctAnswer).feedback)}</p></div></details>`; }).join('')}</section>
+      <p class="row" style="margin-top:26px"><a class="btn" href="#${next.id}">Next: ${esc(next.title)}</a><a class="btn quiet" href="#home">All training</a></p></div>`, focus);
+}
+function review(focus) {
+    const left = missed(), q = questions.find(x => x.id === reviewId) || left[0];
+    if (!q) return show(`<div class="wrap narrow page stack"><h1>No missed cases left</h1><p>Cases you get wrong come back here until you get them right. Practice here doesn't change your score.</p><p><a class="btn" href="#home">Back to training</a></p></div>`, focus);
+    reviewId = q.id;
+    show(caseView(q, { heading: `Second look: ${plural(left.length, 'case')} to clear`, progress: '', review: true }), focus);
+}
+
+/* ---------- range tests ---------- */
+const number = text => { const t = String(text ?? '').replace(/[,\s$%]/g, '').replace('−', '-'); return t !== '' && Number.isFinite(+t) ? +t : null; };
+function ranges(set, focus, error) {
+    const items = quiz.rangeTests[set], first = set === 'A';
+    if (state.submitted[set]) {
+        const hits = E.rangeScore(items, state.ranges), before = E.rangeScore(quiz.rangeTests.A, state.ranges), next = nextStep();
+        return show(`<div class="wrap narrow page"><h1>${hits} of 10 answers fell inside your ranges</h1>
+          <p style="margin-top:14px">${hits >= 9 ? 'That is what well-judged 90% ranges should do. Very wide ranges would do it too, so aim for wide enough but no wider.' : hits >= 7 ? 'Truly 90% sure ranges catch nine on average, and seven or eight is within luck of that. If anything, lean wider.' : 'Truly 90% sure ranges catch nine on average, and would do this badly only about 1 time in 80. So yours were almost certainly too narrow. Psychologists call this overprecision.'}${!first && before !== null ? ` You caught ${before} the first time. The questions differ, so a change of two or three can be luck.` : ''}</p>
+          ${hits < 9 ? '<p class="soft small" style="margin-top:10px">You are in good company. Finance chiefs gave ranges for the S&amp;P 500 that they were 80% sure of, and the result landed inside only 36% of the time (Ben-David, Graham and Harvey, 2013).</p>' : ''}
+          <ol class="ranges">${items.map(it => { const [lo, hi] = state.ranges[it.id], ok = E.rangeHit(it, [lo, hi]); const a = Math.min(lo, it.answer), b = Math.max(hi, it.answer), pad = (b - a) * 0.08 || 1, x = v => ((v - a + pad) / (b - a + 2 * pad)) * 100; return `<li><h3>${esc(it.text)}</h3><div class="scale" role="img" aria-label="Your range ${lo} to ${hi}; the answer is ${it.answer}"><i style="left:${x(lo)}%;width:${x(hi) - x(lo)}%"></i><u style="left:${x(it.answer)}%"></u></div><p><span class="verdict ${ok ? 'ok' : 'no'}">${ok ? 'Inside.' : 'Outside.'}</span> The answer is <b>${it.answer.toLocaleString('en-US')}${it.unit === '%' ? '%' : ' ' + esc(it.unit)}</b>. You said ${lo.toLocaleString('en-US')} to ${hi.toLocaleString('en-US')}.</p><p class="soft small">${esc(it.explain)} Source: ${esc(it.source)}.</p></li>`; }).join('')}</ol>
+          <p class="row" style="margin-top:26px"><a class="btn" href="#${next.id}">Next: ${esc(next.title)}</a><a class="btn quiet" href="#home">All training</a></p></div>`, focus);
+    }
+    show(`<div class="wrap narrow page"><h1>${first ? 'How sure is 90% sure?' : 'Range test, second time'}</h1>
+      <p style="margin-top:14px">For each question, give a low and a high number so that you are <b>90% sure the answer lies between them</b>. You aren't expected to know the answers, so don't look them up. If you have no idea, go very wide. The aim is to be right nine times out of ten.</p>
+      ${first ? '' : '<p style="margin-top:10px">If you caught fewer than nine last time, make your ranges wider than feels natural.</p>'}
+      <form data-do="ranges" data-set="${set}" novalidate><ol class="ranges">${items.map(it => { const [lo, hi] = state.ranges[it.id] || ['', '']; const bad = error?.ids.includes(it.id); return `<li><h3>${esc(it.text)}</h3><div class="pair"><div><label for="${it.id}-lo">Low</label><input id="${it.id}-lo" inputmode="decimal" autocomplete="off" value="${esc(lo)}" ${bad ? 'aria-invalid="true"' : ''}></div><div><label for="${it.id}-hi">High</label><input id="${it.id}-hi" inputmode="decimal" autocomplete="off" value="${esc(hi)}" ${bad ? 'aria-invalid="true"' : ''}></div><span>${esc(it.unit)}</span></div></li>`; }).join('')}</ol>
+      <p class="error" role="alert" style="margin-top:16px">${error ? esc(error.message) : ''}</p>
+      <p style="margin-top:10px"><button class="btn">See how you did</button></p></form></div>`, focus);
+}
+function submitRanges(set) {
+    const bad = quiz.rangeTests[set].filter(it => { const [lo, hi] = (state.ranges[it.id] || []).map(number); return lo == null || hi == null || lo > hi; }).map(it => it.id);
+    if (bad.length) {
+        ranges(set, false, { ids: bad, message: `${plural(bad.length, 'question')} still ${bad.length === 1 ? 'needs' : 'need'} a low and a high number, with the low one first.` });
+        return document.getElementById(bad[0] + '-lo').focus();
+    }
+    quiz.rangeTests[set].forEach(it => { state.ranges[it.id] = state.ranges[it.id].map(number); });
+    state.submitted[set] = true; save(); ranges(set, true);
+}
+
+/* ---------- trading desk ---------- */
+let market = null, marketSeed = null;
+const deskMarket = () => { if (marketSeed !== state.desk.seed) { marketSeed = state.desk.seed; market = E.makeMarket(marketSeed); } return market; };
+function spark(prices, cost, label) {
+    const W = 260, H = 76, n = E.MARKET.quarters, lo = Math.min(...prices, cost ?? Infinity), hi = Math.max(...prices, cost ?? -Infinity), pad = Math.max(4, (hi - lo) * 0.08);
+    const x = i => (i / n) * (W - 8) + 2, y = v => H - 6 - ((v - lo + pad) / (hi - lo + 2 * pad)) * (H - 12);
+    const pts = prices.map((p, i) => `${x(i).toFixed(1)},${y(p).toFixed(1)}`);
+    return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(label)}">
+      ${cost == null ? '' : `<line x1="0" x2="${W}" y1="${y(cost)}" y2="${y(cost)}" stroke="var(--soft)" stroke-width="1.5" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>`}
+      <polyline points="${pts.join(' ')}" fill="none" stroke="var(--blue)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`;
+}
+const arrows = prices => prices.slice(1).map((p, i) => (p > prices[i] ? '▲' : '▽')).join('');
+function desk(focus) {
+    if (!state.desk) return show(`<div class="wrap narrow page stack"><h1>Trading desk</h1>
+      <p>You run a $10,000 portfolio: $1,000 in each of six shares, and $4,000 in cash. You have 16 quarters to grow it.</p>
+      <h2>The rules of this market</h2>
+      <ul style="padding-left:20px"><li>Each share has a <b>fixed</b> chance of rising each quarter. One has a 70% chance, one 60%, two 50%, one 40% and one 30%.</li>
+      <li>You aren't told which is which, and the chances never change.</li>
+      <li>Moves are 3%, 6% or 9%. The size is random and tells you nothing.</li>
+      <li>Your own trades don't move prices. There are no fees or taxes, and cash earns nothing.</li></ul>
+      <p>Trade as much or as little as you like. At the end you see each share's true chance, and what your trades say about you.</p>
+      <p><button class="btn" data-do="desk-start">Open the market</button></p></div>`, focus);
+    const m = deskMarket(), { t, trades } = state.desk, end = t >= E.MARKET.quarters, r = E.replay(m, trades, t);
+    if (end) return deskReport(m, r, focus);
+    show(`<div class="wrap page" style="padding-top:12px"><h1 style="font-size:24px;padding-block:8px">Trading desk</h1>
+      <div class="desk-top"><dl><div><dt>Quarter</dt><dd class="num">${t} of ${E.MARKET.quarters}</dd></div><div><dt>Portfolio</dt><dd class="num">${usd(r.value)}</dd></div><div><dt>Cash</dt><dd class="num">${usd(r.cash)}</dd></div></dl>
+        <div class="row"><button class="btn quiet" id="undo" data-do="undo" ${trades.some(x => x.t === t) ? '' : 'disabled'}>Undo</button><button class="btn" id="advance" data-do="advance">${t === E.MARKET.quarters - 1 ? 'Finish' : 'Next quarter'}</button></div></div>
+      ${t === 0 ? '<p class="soft" style="margin-top:14px">Nothing has moved yet. Go to the next quarter to see the first prices. The dashed line on each chart is the price you paid.</p>' : ''}
+      <div class="shares">${E.MARKET.names.map((name, s) => {
+        const p = m.prices[s].slice(0, t + 1), now = p[t], held = r.shares[s] > 1e-9, gain = held ? now / r.cost[s] - 1 : 0, ch = t ? now / p[t - 1] - 1 : 0, ups = p.slice(1).filter((x, i) => x > p[i]).length;
+        return `<article class="share"><header><h3>${name}</h3><span><span class="price">$${now.toFixed(2)}</span> ${t ? `<span class="small ${ch > 0 ? 'up' : 'down'}">${ch > 0 ? '▲' : '▽'} ${pct(Math.abs(ch))}</span>` : ''}</span></header>
+          ${spark(p, held ? r.cost[s] : null, `${name}: rose in ${ups} of ${t} quarters, now $${now.toFixed(2)}`)}
+          <p class="steps" aria-hidden="true">${arrows(p)}</p>
+          <p class="small">${held ? `You hold <b>${usd(r.shares[s] * now)}</b>${Math.abs(gain) < 0.0005 ? ', level with what you paid' : `, <span class="${gain > 0 ? 'up' : 'down'}">${gain > 0 ? 'up' : 'down'} ${(Math.abs(gain) * 100).toFixed(1)}%</span> on what you paid`}` : '<span class="soft">You hold none</span>'}</p>
+          <div class="acts"><button id="buy-${s}" data-do="trade" data-side="buy" data-s="${s}" ${r.cash < 1 ? 'disabled' : ''} aria-label="Buy ${name}">Buy ${usd(Math.min(1000, r.cash))}</button><button id="half-${s}" data-do="trade" data-side="half" data-s="${s}" ${held ? '' : 'disabled'} aria-label="Sell half of ${name}">Sell half</button><button id="all-${s}" data-do="trade" data-side="all" data-s="${s}" ${held ? '' : 'disabled'} aria-label="Sell all ${name}">Sell all</button></div></article>`;
+    }).join('')}</div></div>`, focus);
+}
+function trade(side, s) {
+    const m = deskMarket(), { t, trades } = state.desk, r = E.replay(m, trades, t), price = m.prices[s][t];
+    const shares = side === 'buy' ? Math.min(1000, r.cash) / price : r.shares[s] * (side === 'half' ? 0.5 : 1);
+    if (shares > 1e-9) trades.push({ t, s, side: side === 'buy' ? 'buy' : 'sell', shares });
+}
+const dispositionText = d => ({
+    'never sold': ['You never sold', 'So there is no selling pattern to measure. In this market a share that kept falling was probably a weak one, and selling some of those would have helped on average.'],
+    'too few': ['Too few sales to show a pattern', 'You sold, but held too few winners and losers on those dates to compare fairly. That can happen when you trade well: someone who quickly moves into the strongest share has little left to sell.'],
+    winners: ['You sold winners more readily than losers', 'This is the pattern called the disposition effect. If you were trimming to keep your holdings even, that is a different reason, but in this market it had the same cost: a share that has risen often is probably one of the good ones.'],
+    losers: ['You sold losers more readily than winners', 'Most investors do the opposite. In this market, falling often really was evidence of a weak share, so letting go of losers helped on average.'],
+    unclear: ['No clear pattern in what you sold', 'The gap between your winners and losers is small enough to be chance over 16 quarters.']
+}[d.verdict]);
+const winLose = d => `<div class="bars"><div><span>Winners you sold</span>${bar(d.pgr)}<b class="num">${pct(d.pgr)}</b></div><div><span>Losers you sold</span>${bar(d.plr)}<b class="num">${pct(d.plr)}</b></div></div><p class="soft small" style="margin-top:12px">Out of every winner and loser you held on the dates you sold something, adapted from Odean (1998). The investors he studied sold 14.8% of winners and 9.8% of losers. That pools thousands of accounts, so don't compare yourself with it too closely.</p>`;
+function deskReport(m, r, focus) {
+    const y = E.yardsticks(m), typical = E.typicalYardsticks(), d = E.disposition(r.count), [title, text] = dispositionText(d), top = Math.max(r.value, y.hold, y.follow), next = nextStep();
+    const order = m.chances.map((c, s) => s).sort((a, b) => m.chances[b] - m.chances[a]);
+    show(`<div class="wrap page"><h1>${title}</h1><p style="margin-top:14px;max-width:66ch">${text}</p>
+      ${d.enough ? winLose(d) : ''}
+      <section class="block"><h2>You finished with ${usd(r.value)}</h2>
+      <div class="bars"><div><span>You</span>${bar(r.value / top)}<b class="num">${usd(r.value)}</b></div><div><span>Never trading</span>${bar(y.hold / top)}<b class="num">${usd(y.hold)}</b></div><div><span>Following the evidence</span>${bar(y.follow / top)}<b class="num">${usd(y.follow)}</b></div></div>
+      <p class="soft small" style="margin-top:12px;max-width:72ch">"Following the evidence" moves everything into whichever share has risen most often so far. Holding one share is right on average only because you know this market's rules; with real money it is a risk few people should take. In a single market luck matters a lot. Across 2,000 simulated markets it averages ${usd(typical.follow)}, and never trading averages ${usd(typical.hold)}.</p></section>
+      <section class="block"><h2>What each share really was</h2><div class="shares">${order.map(s => `<article class="share"><header><h3>${E.MARKET.names[s]}</h3><b>${pct(m.chances[s])} chance to rise</b></header>${spark(m.prices[s], null, `${E.MARKET.names[s]} price path`)}<p class="small">${r.shares[s] > 1e-9 ? `You ended with ${usd(r.shares[s] * m.prices[s].at(-1))} in it` : 'You ended with none'}</p></article>`).join('')}</div></section>
+      <section class="block" style="max-width:70ch"><h2>What carries over to real markets</h2><p style="margin-top:10px">Not "buy whatever went up". In this game past rises were reliable evidence because the chances were fixed. Real shares come with no such promise. What carries over is that what you paid doesn't change what a share does next. Outside tax, it shouldn't decide what you sell.</p></section>
+      <p class="row" style="margin-top:28px"><a class="btn" href="#${next.id}">Next: ${esc(next.title)}</a><button class="btn quiet" data-do="desk-again">Play a different market</button></p>
+      <p class="soft small" style="margin-top:10px">Your report keeps your first result.</p></div>`, focus);
+}
+
+/* ---------- report ---------- */
+const TRAP_NOTE = '<p class="soft" style="margin-top:8px;max-width:70ch">Most wrong options were written to match a known bias. Picking one doesn\'t prove you have it: you may have guessed, or read the case differently. Use this as a list of what to revisit.</p>';
+function trapList(traps) {
+    return `<div class="bars">${traps.map(({ id, n, chances }) => `<div><span><b>${esc(bias(id).name)}</b></span>${bar(n / chances)}<span class="num">${n} of ${plural(chances, 'case')}</span><span class="hint">${esc(bias(id).antidote)}</span></div>`).join('')}</div>`;
+}
+function certaintyBars(byLevel) {
+    return `<div class="bars">${Object.entries(byLevel).map(([n, [right, total]]) => `<div><span><b>${E.CERTAINTY[n].label}</b> <span class="soft">(${E.CERTAINTY[n].hint})</span></span>${bar(total ? right / total : 0, n === '3' ? 0.8 : n === '2' ? 0.67 : undefined)}<span class="num">${total ? `${right} of ${total}` : 'none'}</span></div>`).join('')}</div><p class="soft small" style="margin-top:12px">Bars show how often you were right. The upright mark is the lowest score that makes that level pay off.</p>`;
+}
+const myCode = () => E.encodeResult(questions, { name: state.name.trim(), className: state.className, answers: state.answers, before: state.submitted.A ? E.rangeScore(quiz.rangeTests.A, state.ranges) : null, after: state.submitted.B ? E.rangeScore(quiz.rangeTests.B, state.ranges) : null, desk: state.deskResult });
+function report(focus) {
+    const s = E.summarise(questions, state.answers), lvl = E.level(quiz.levels, s.points, s.done), up = quiz.levels[quiz.levels.indexOf(lvl) + 1];
+    const before = state.submitted.A ? E.rangeScore(quiz.rangeTests.A, state.ranges) : null, after = state.submitted.B ? E.rangeScore(quiz.rangeTests.B, state.ranges) : null;
+    const d = state.deskResult && E.disposition(state.deskResult.count), started = s.done || before !== null || d;
+    if (!started) return show(`<div class="wrap narrow page stack"><h1>Your report starts with your first round</h1><p>Finish any part of the training and you will see which biases catch you, whether you are as right as you are sure, and what your trades reveal.</p><p><a class="btn" href="#${nextStep().id}">Start: ${esc(nextStep().title)}</a></p></div>`, focus);
+    show(`<div class="wrap page"><h1>${s.done ? esc(lvl.name) : 'Your report'}</h1>
+      ${s.done ? `<p style="margin-top:12px">${signed(s.points)} points from ${plural(s.done, 'case')}, first attempts only.${up ? ` ${up.name} starts at ${up.minimumScore}.` : ''} The most possible is ${questions.length * 3}.</p>
+      <div class="stats"><div><b class="num">${s.right} of ${s.done}</b><span>cases right</span></div><div><b class="num">${{ 'too few': 'Too early to say', 'in line': 'In line', 'too sure': 'Too sure', 'less sure': 'Not sure enough' }[s.calibration]}</b><span>${s.calibration === 'too few' ? 'your confidence against your results: needs 20 cases' : 'your confidence against your results'}</span></div>${before !== null ? `<div><b class="num">${before}${after !== null ? ` → ${after}` : ''} of 10</b><span>range test${after !== null ? 's, before and after' : ', aiming for 9'}</span></div>` : ''}</div>
+      <section class="block"><h2>Are you right as often as you are sure?</h2>${certaintyBars(s.byLevel)}${s.calibration === 'less sure' ? '<p style="margin-top:12px">You were right more often than you claimed. That can be modesty, or it can be the −6 putting you off, which is loss aversion at work on you.</p>' : ''}</section>
+      <section class="block"><h2>${s.traps.length ? 'Patterns in your missed cases' : 'No missed cases yet'}</h2>${s.traps.length ? TRAP_NOTE + trapList(s.traps.slice(0, 5)) : '<p style="margin-top:10px">Every answer so far has been the best one.</p>'}${missed().length ? `<p style="margin-top:18px"><a class="btn quiet" href="#review">Try again: ${plural(missed().length, 'missed case')}</a></p>` : ''}</section>` : before !== null ? `<p style="margin-top:12px">Range test: ${before} of 10 inside your ranges, aiming for 9.</p>` : ''}
+      ${d ? `<section class="block"><h2>${dispositionText(d)[0]}</h2>${d.enough ? winLose(d) : `<p style="margin-top:10px">${dispositionText(d)[1]}</p>`}<p style="margin-top:12px">You finished the trading desk with <b>${usd(state.deskResult.value)}</b>.</p></section>` : ''}
+      <section class="block stack"><h2>Hand in your results</h2><p>Add your name and send this code to your teacher. It holds your name, class and answers, and nothing else.</p>
+        <div class="fields"><div><label for="name">Name or student number</label><input id="name" data-field="name" maxlength="80" autocomplete="off" value="${esc(state.name)}"></div><div><label for="class">Class (if you were given one)</label><input id="class" data-field="className" maxlength="30" autocomplete="off" value="${esc(state.className)}"></div></div>
+        <p class="code" id="code">${esc(myCode())}</p><p><button class="btn" data-do="copy-code">Copy code</button></p></section>
+      <section class="block"><h2>Field guide</h2><div style="margin-top:10px">${Object.values(quiz.concepts).map(c => `<details><summary>${esc(c.name)}</summary><div><p>${esc(c.description)}</p><p><b>Try this:</b> ${esc(c.antidote)}</p></div></details>`).join('')}</div></section>
+      <section class="block" id="reset-box"><button class="btn quiet" data-do="reset-ask">Start over</button></section></div>`, focus);
+}
+
+/* ---------- teacher ---------- */
+let roster = '', rosterIsSample = false;
+try { roster = sessionStorage.getItem('bfq-roster') || ''; } catch { /* fine without it */ }
+const median = list => { const a = [...list].sort((x, y) => x - y), h = a.length >> 1; return a.length ? (a.length % 2 ? a[h] : (a[h - 1] + a[h]) / 2) : null; };
+const classLink = c => (/claude/.test(location.hostname) ? PUBLIC_URL : location.origin + location.pathname) + '#class-' + slug(c);
+function rosterRow(r) {
+    const s = E.summarise(questions, r.answers), d = r.desk && E.disposition(r.desk.count);
+    return [r.name || 'No name', s.done, s.done ? pct(s.accuracy) : '–', s.done ? signed(s.points) : '–', s.done ? signed(Math.round(s.gap * 100)) : '–', r.before ?? '–', r.after ?? '–', d?.enough ? signed(Math.round(d.gap * 100)) : '–', r.desk ? usd(r.desk.value) : '–'];
+}
+const COLS = ['Student', 'Cases', 'Right', 'Points', 'Too sure by', 'Range test 1', 'Range test 2', 'Winners minus losers sold', 'Desk value'];
+function classResults() {
+    if (!roster.trim()) return '';
+    const { students, bad } = E.decodeResults(questions, roster);
+    const warn = bad.length ? `<p class="error">${plural(bad.length, 'code')} could not be read, probably because part was cut off. Ask for ${bad.length === 1 ? 'it' : 'them'} again: ${bad.map(esc).join(', ')}…</p>` : '';
+    if (!students.length) return warn || '<p class="error">No codes found. A code starts with BFQ2.</p>';
+    const all = students.map(r => E.summarise(questions, r.answers)), withCases = all.filter(s => s.done);
+    const traps = {}, levels = { 1: [0, 0], 2: [0, 0], 3: [0, 0] };
+    all.forEach(s => { for (const id in s.offered) { const x = traps[id] ??= [0, 0]; x[0] += s.offered[id][0]; x[1] += s.offered[id][1]; } for (const n in levels) { levels[n][0] += s.byLevel[n][0]; levels[n][1] += s.byLevel[n][1]; } });
+    const hard = questions.map(q => { const a = students.map(r => r.answers[q.id]).filter(Boolean); return { q, a, right: a.filter(x => x.option === q.correctAnswer).length / (a.length || 1) }; }).filter(x => x.a.length).sort((x, y) => x.right - y.right).slice(0, 5);
+    const gaps = students.map(r => r.desk && E.disposition(r.desk.count)).filter(d => d?.enough), b1 = students.map(r => r.before).filter(x => x !== null), b2 = students.map(r => r.after).filter(x => x !== null);
+    const right = withCases.reduce((n, s) => n + s.right, 0), done = withCases.reduce((n, s) => n + s.done, 0);
+    return `${warn}${rosterIsSample ? '<p class="note" style="margin-top:14px">These are made-up students, to show what a class looks like.</p>' : ''}
+      <div class="stats"><div><b class="num">${students.length}</b><span>students</span></div><div><b class="num">${done ? pct(right / done) : '–'}</b><span>of case answers right</span></div><div><b class="num">${b1.length ? median(b1) : '–'}${b2.length ? ` → ${median(b2)}` : ''}</b><span>range test median, out of 10</span></div><div><b class="num">${gaps.length ? `${gaps.filter(d => d.verdict === 'winners').length} of ${gaps.length}` : '–'}</b><span>clearly sold winners more readily than losers</span></div></div>
+      ${done ? `<section class="block"><h2>Were they right as often as they were sure?</h2>${certaintyBars(levels).replaceAll('you were right', 'they were right')}</section>
+      <section class="block"><h2>Patterns in the class's missed cases</h2><p class="soft">How often a wrong option written to match each bias was chosen, out of the times it was on offer. A guess counts too.</p>${trapList(E.rankTraps(traps).slice(0, 6))}</section>
+      <section class="block"><h2>Cases worth discussing</h2><p class="soft">The five with the fewest right answers.</p>${hard.map(({ q, a, right: share }) => `<details><summary><span>${pct(share)} right: ${esc(q.takeaway)}</span></summary><div><p>${esc(q.text).replace(/\n+/g, '<br>')}</p><div class="bars" style="color:var(--ink)">${E.optionOrder(q).map((o, i) => { const n = a.filter(x => x.option === o.id).length; return `<div><span>${'ABCD'[i]}. ${esc(o.text)}${o.id === q.correctAnswer ? ' <b class="up">(best)</b>' : ''}</span>${bar(n / a.length)}<span class="num">${pct(n / a.length)}</span></div>`; }).join('')}</div></div></details>`).join('')}</section>` : ''}
+      <section class="block"><h2>Students</h2><div class="scroll" tabindex="0" role="region" aria-label="Student results"><table><thead><tr>${COLS.map(c => `<th scope="col">${c}</th>`).join('')}</tr></thead><tbody>${students.map(r => `<tr>${rosterRow(r).map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+      <p class="soft small" style="margin-top:12px">"Too sure by" is how many percentage points results fell short of the confidence claimed (0 means in line, a minus sign means better than claimed). "Winners minus losers sold" is in percentage points too. For one student, differences below about 15 points are often luck. A dash means too little to go on.</p>
+      <p style="margin-top:14px"><button class="btn quiet" data-do="copy-table">Copy table for a spreadsheet</button></p></section>`;
+}
+function teacher(focus) {
+    show(`<div class="wrap page"><h1>Run it with a class</h1>
+      <p style="margin-top:14px;max-width:66ch">No accounts and no server. Students play in their own browser and send you a short code. Paste the codes here to see where the class is overconfident and which wrong reasons appeal to them.</p>
+      <section class="block stack"><h2>Make a class link</h2><p>Everyone who opens it trades the same market, so results can be compared.</p>
+        <div class="fields"><div><label for="new-class">Class name</label><input id="new-class" placeholder="FIN 301" maxlength="30" autocomplete="off"></div></div>
+        <p class="code" id="class-link" hidden></p><p><button class="btn" data-do="copy-link" id="copy-link" disabled>Copy link</button></p></section>
+      <section class="block stack"><h2>See class results</h2><label for="roster">Paste all the codes here, in any order. Text around them is ignored.</label>
+        <textarea id="roster" spellcheck="false" autocomplete="off">${esc(rosterIsSample ? '' : roster)}</textarea>
+        <p class="row"><button class="btn quiet" data-do="sample">Show a sample class</button></p></section>
+      <div id="class-results">${classResults()}</div>
+      <section class="block stack" style="max-width:72ch"><h2>A 75-minute session</h2><ol class="plan">
+        <li><b>Before class, 6 minutes.</b> Students open your link, make the two opening choices and take the range test.</li>
+        <li><b>Opening, 10 minutes.</b> Ask for a show of hands: who caught nine of ten? Few will have. Compare with the finance chiefs.</li>
+        <li><b>Two or three rounds, 20 minutes.</b> Play individually. On average, honest confidence scores best.</li>
+        <li><b>Trading desk, 10 minutes.</b> Everyone faces the same six shares.</li>
+        <li><b>Debrief, 25 minutes.</b> Paste the codes above. Take the hardest cases first: who chose what, and why did it feel right?</li>
+        <li><b>A week later, 6 minutes.</b> Set the second range test and compare it with the first. The questions differ, so look at the class median, not at single students.</li></ol>
+        <h2 style="margin-top:28px">What to expect</h2><p>A comparable game with personal feedback cut measured bias by at least 31% straight away and 23% two months later (Morewedge and others, 2015). Evidence that such training changes people's real decisions is still thin (Korteling and others, 2021), so treat this as a start, not a cure.</p>
+        <h2 style="margin-top:28px">Before you grade it</h2><p>Codes catch accidental damage, not cheating: a determined student could forge one or replay in a new browser. Use this for participation and discussion, not for exam marks.</p></section></div>`, focus);
+}
+function sampleClass() {
+    const random = E.rng(7), names = ['Student 1', 'Student 2', 'Student 3', 'Student 4', 'Student 5', 'Student 6', 'Student 7', 'Student 8', 'Student 9', 'Student 10', 'Student 11', 'Student 12'], m = E.makeMarket('sample'), n = E.MARKET.quarters;
+    return names.map(name => {
+        const skill = 0.45 + random() * 0.4, answers = {};
+        questions.forEach(q => { const ok = random() < skill; answers[q.id] = { option: ok ? q.correctAnswer : ['b', 'c', 'd'][Math.floor(random() * random() * 3)], certainty: random() < 0.45 ? 3 : random() < 0.6 ? 2 : 1 }; });
+        const trades = [], fond = random() * 0.7;
+        for (let t = 1; t < n; t++) { const r = E.replay(m, trades, t); r.shares.forEach((h, s) => { if (h > 0.01 && random() < (m.prices[s][t] > r.cost[s] ? 0.05 + fond * 0.35 : 0.12)) trades.push({ t, s, side: 'sell', shares: h / 2 }); }); }
+        const end = E.replay(m, trades, n);
+        return E.encodeResult(questions, { name, className: 'sample', answers, before: 2 + Math.floor(random() * 5), after: 5 + Math.floor(random() * 5), desk: { value: end.value, count: end.count } });
+    }).join('\n');
+}
+
+/* ---------- routing and events ---------- */
+function route(focus = true) {
+    const h = decodeURIComponent(location.hash.slice(1));
+    if (h === 'main') return;
+    if (h.startsWith('class-')) { state.className = slug(h.slice(6)); save(); history.replaceState(null, '', '#home'); return home(focus); }
+    if (h.startsWith('round-')) return round(+h.slice(6), focus);
+    ({ before: () => ranges('A', focus), after: () => ranges('B', focus), desk: () => desk(focus), review: () => review(focus), report: () => report(focus), teacher: () => teacher(focus) }[h] || (() => home(focus)))();
+}
+const redraw = id => { route(false); (id && document.getElementById(id) && !document.getElementById(id).disabled ? document.getElementById(id) : null)?.focus({ preventScroll: true }); };
+const settle = () => { save(); route(false); const r = document.getElementById('result'); r.scrollIntoView({ block: 'center' }); r.focus({ preventScroll: true }); };
+
+const actions = {
+    instinct: el => { state.instinct[el.dataset.side] = el.dataset.pick; save(); home(true); },
+    'skip-instinct': () => { state.instinct.skipped = true; save(); home(true); },
+    pick: el => {   // no redraw, so the page keeps its place
+        pick = el.dataset.id;
+        main.querySelectorAll('.option').forEach(o => o.setAttribute('aria-pressed', o === el));
+        main.querySelectorAll('.sure button, #check').forEach(b => { b.disabled = false; });
+    },
+    answer: el => {
+        const m = quiz.modules[+location.hash.slice(7) - 1], q = m.questions.find(x => !state.answers[x.id]);
+        state.answers[q.id] = { option: pick, certainty: +el.dataset.certainty }; shown = q.id; settle();
+    },
+    check: () => { const q = questions.find(x => x.id === reviewId); shown = q.id; if (pick === q.correctAnswer) state.cleared[q.id] = true; settle(); },
+    next: () => { if (reviewId === shown) { const left = missed(); reviewId = left[(left.findIndex(q => q.id === shown) + 1) % left.length]?.id ?? null; } shown = pick = null; route(); },
+    'desk-start': () => { state.desk = { seed: state.className || Math.random().toString(36).slice(2, 10), t: 0, trades: [] }; save(); desk(true); },
+    'desk-again': () => { state.markets++; state.desk = { seed: `${state.className || Math.random().toString(36).slice(2, 10)}-extra-${state.markets}`, t: 0, trades: [] }; save(); desk(true); },
+    trade: el => { trade(el.dataset.side, +el.dataset.s); save(); redraw(el.id); },
+    undo: () => { state.desk.trades.pop(); save(); redraw('undo'); },
+    advance: () => {
+        state.desk.t++;
+        const done = state.desk.t >= E.MARKET.quarters;
+        if (done && !state.deskResult) { const r = E.replay(deskMarket(), state.desk.trades, state.desk.t); state.deskResult = { value: Math.round(r.value), count: r.count }; }
+        save(); done ? desk(true) : redraw('advance');
+    },
+    'copy-code': el => copy(myCode(), el),
+    'copy-link': el => copy(document.getElementById('class-link').textContent, el),
+    'copy-table': el => copy([COLS, ...E.decodeResults(questions, roster).students.map(rosterRow)].map(r => r.map(c => String(c).replace(/[\t\r\n]/g, ' ').replace(/^(?=[=@])/, "'")).join('\t')).join('\n'), el),
+    sample: () => { roster = sampleClass(); rosterIsSample = true; document.getElementById('roster').value = ''; const box = document.getElementById('class-results'); box.innerHTML = classResults(); box.scrollIntoView(); },
+    'reset-ask': () => { document.getElementById('reset-box').innerHTML = '<p>This clears all your answers in this browser. There is no undo.</p><p class="row" style="margin-top:12px"><button class="btn" data-do="reset">Clear everything</button><button class="btn quiet" data-do="reset-no">Keep my progress</button></p>'; },
+    'reset-no': () => redraw(),
+    reset: () => { const { className } = state; state = { ...fresh(), className }; pick = shown = reviewId = null; save(); location.hash = '#home'; }
+};
+document.addEventListener('click', e => { const el = e.target.closest('button[data-do]'); if (el && !el.disabled) actions[el.dataset.do]?.(el); });
+document.addEventListener('submit', e => { e.preventDefault(); if (e.target.dataset.do === 'ranges') submitRanges(e.target.dataset.set); });
+document.addEventListener('input', e => {
+    const el = e.target, range = el.id.match(/^([ab]\d+)-(lo|hi)$/);
+    if (range) { const pair = state.ranges[range[1]] || ['', '']; pair[range[2] === 'lo' ? 0 : 1] = el.value; state.ranges[range[1]] = pair; save(); }
+    else if (el.dataset.field) { state[el.dataset.field] = el.dataset.field === 'className' ? slug(el.value) : el.value; save(); document.getElementById('code').textContent = myCode(); }
+    else if (el.id === 'new-class') { const s = slug(el.value), link = document.getElementById('class-link'); link.hidden = !s; link.textContent = s ? classLink(s) : ''; document.getElementById('copy-link').disabled = !s; }
+    else if (el.id === 'roster') { roster = el.value; rosterIsSample = false; try { sessionStorage.setItem('bfq-roster', roster); } catch { /* fine without it */ } document.getElementById('class-results').innerHTML = classResults(); }
 });
+document.getElementById('theme').addEventListener('click', () => {
+    const root = document.documentElement, dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+    root.dataset.theme = dark ? 'light' : 'dark';
+    try { localStorage.setItem('bfq-theme', root.dataset.theme); } catch { /* fine without it */ }
+});
+addEventListener('hashchange', () => { pick = shown = reviewId = null; route(); });
+
+try {
+    const response = await fetch('financial_education_game.json?v=2');
+    if (!response.ok) throw new Error('HTTP ' + response.status);
+    quiz = await response.json();
+    questions = quiz.modules.flatMap(m => m.questions);
+    try { state = { ...fresh(), ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { /* unreadable save: start clean */ }
+    route(false);
+} catch (error) {
+    console.error(error);
+    main.innerHTML = '<div class="wrap page stack"><h1>The quiz did not load</h1><p>Check your connection and reload the page. If you opened the file directly, run a local server instead: see the README.</p></div>';
+}

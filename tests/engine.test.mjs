@@ -1,0 +1,132 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import * as E from '../engine.js';
+const quiz = JSON.parse(readFileSync(new URL('../financial_education_game.json', import.meta.url)));
+const questions = quiz.modules.flatMap(m => m.questions);
+
+test('every case has one best answer, and every option has feedback and a valid bias tag or none', () => {
+    assert.equal(new Set(questions.map(q => q.id)).size, questions.length);
+    for (const q of questions) {
+        assert.equal(q.options.length, 4, q.id);
+        assert.equal(typeof q.correctAnswer, 'string', q.id);
+        assert.ok(q.takeaway && q.source && q.concepts.every(c => quiz.concepts[c]), q.id);
+        for (const o of q.options) {
+            assert.ok(o.text && o.feedback, q.id + o.id);
+            if (o.id === q.correctAnswer) assert.equal(o.bias, null); else assert.ok(o.bias === null || quiz.concepts[o.bias], q.id + o.id);   // null: a plain mistake, not a known bias
+        }
+    }
+});
+test('each module includes a sound decision, so "it is always a bias" does not work', () => {
+    for (const m of quiz.modules) assert.equal(m.questions.filter(q => q.soundDecision).length, 1, m.title);
+});
+test('neither length nor position gives the answer away', () => {
+    const n = questions.length, share = f => questions.filter(f).length / n;
+    const rank = (q, pick) => pick(...q.options.map(o => o.text.length)) === q.options.find(o => o.id === q.correctAnswer).text.length;
+    assert.ok(share(q => rank(q, Math.max)) <= 0.36);
+    assert.ok(share(q => rank(q, Math.min)) <= 0.36);
+    for (let i = 0; i < 4; i++) {
+        const s = share(q => E.optionOrder(q)[i].id === q.correctAnswer);
+        assert.ok(s >= 0.1 && s <= 0.4, `position ${i}: ${s}`);
+    }
+});
+test('honesty is the best policy: the best certainty level switches at 67% and 80%', () => {
+    const best = p => [1, 2, 3].sort((a, b) => (p * E.mark(true, b) + (1 - p) * E.mark(false, b)) - (p * E.mark(true, a) + (1 - p) * E.mark(false, a)))[0];
+    assert.deepEqual([0.3, 0.6, 0.66, 0.68, 0.75, 0.79, 0.81, 0.95].map(best), [1, 1, 1, 2, 2, 2, 3, 3]);
+});
+test('a perfect player reaches the top level and an empty one starts at the bottom', () => {
+    const all = Object.fromEntries(questions.map(q => [q.id, { option: q.correctAnswer, certainty: 3 }]));
+    const s = E.summarise(questions, all);
+    assert.equal(s.points, 90);
+    assert.equal(E.level(quiz.levels, s.points, s.done).name, 'Investment Master');
+    assert.equal(E.level(quiz.levels, 0, 0).name, 'Novice Investor');
+    assert.equal(E.level(quiz.levels, -20, 5).name, 'Novice Investor');
+});
+test('overconfidence and traps are counted', () => {
+    const q = questions[0], wrong = q.options.find(o => o.id !== q.correctAnswer);
+    const s = E.summarise(questions, { [q.id]: { option: wrong.id, certainty: 3 } });
+    assert.equal(s.points, -6); assert.equal(s.gap, 0.8); assert.equal(s.calibration, 'too few'); assert.deepEqual(s.traps, [{ id: wrong.bias, n: 1, chances: 1 }]);
+    // Biases that were offered but not chosen still count as chances, so class rates are not inflated.
+    const tagged = new Set(q.options.map(o => o.bias).filter(Boolean)).size;
+    assert.equal(Object.keys(s.offered).length, tagged);
+});
+test('confidence verdicts need enough cases and allow for luck', () => {
+    const answer = (n, right, certainty) => Object.fromEntries(questions.slice(0, n).map((q, i) => [q.id, { option: i < right ? q.correctAnswer : q.options.find(o => o.id !== q.correctAnswer).id, certainty }]));
+    const verdict = (...a) => E.summarise(questions, answer(...a)).calibration;
+    assert.equal(verdict(30, 30, 3), 'in line');      // a perfect score is not "too modest"
+    assert.equal(verdict(30, 15, 3), 'too sure');
+    assert.equal(verdict(30, 29, 1), 'less sure');
+    assert.equal(verdict(30, 23, 3), 'in line');      // 77% when claiming 80% or more: could be luck
+    assert.equal(verdict(6, 0, 3), 'too few');
+});
+test('the trading desk rarely accuses unbiased players, and catches biased ones far more often than it clears them', () => {
+    const rate = (pGain, pLoss) => {
+        const random = E.rng(5), tally = {}, runs = 1500;
+        for (let i = 0; i < runs; i++) {
+            const m = E.makeMarket('d' + i), trades = [];
+            for (let t = 1; t < 16; t++) { const r = E.replay(m, trades, t); r.shares.forEach((h, s) => { if (h > 1e-9 && random() < (m.prices[s][t] > r.cost[s] ? pGain : pLoss)) trades.push({ t, s, side: 'sell', shares: h / 2 }); }); }
+            const v = E.disposition(E.replay(m, trades, 16).count).verdict; tally[v] = (tally[v] || 0) + 1 / runs;
+        }
+        return tally;
+    };
+    const fair = rate(0.15, 0.15), biased = rate(0.3, 0.1);
+    assert.ok((fair.winners || 0) < 0.1 && (fair.losers || 0) < 0.1, JSON.stringify(fair));
+    assert.ok(biased.winners > 0.6 && (biased.losers || 0) < 0.01, JSON.stringify(biased));
+});
+test('range items are answerable and scoring is inclusive', () => {
+    for (const set of Object.values(quiz.rangeTests)) assert.equal(set.length, 10);
+    assert.ok(E.rangeHit({ answer: 25 }, [25, 30])); assert.ok(!E.rangeHit({ answer: 25 }, [26, 30]));
+    assert.equal(E.rangeScore(quiz.rangeTests.A, {}), null);
+});
+test('calculated answers in the content are right', () => {
+    const get = id => Object.values(quiz.rangeTests).flat().find(r => r.id === id).answer;
+    assert.equal(Math.round((1 - (1.06 / 1.07) ** 40) * 100), get('a8'));
+    assert.equal(Math.round(1.07 ** 40 * 100) / 10, get('b7'));
+    assert.equal(Math.round((1 / 0.22 - 1) * 100), get('b10'));
+    assert.equal(Math.round((1 - (1.059 / 1.069) ** 40) * 100), 31);
+    assert.equal((1.15 * 1.08 * 1.18).toFixed(3), '1.466'); assert.equal((1.12 * 1.22 * 1.09).toFixed(3), '1.489');
+});
+test('the same class gets the same market; another class does not', () => {
+    assert.deepEqual(E.makeMarket('fin301'), E.makeMarket('fin301'));
+    assert.notDeepEqual(E.makeMarket('fin301').prices, E.makeMarket('fin302').prices);
+    assert.equal(E.makeMarket('x').prices[0].length, E.MARKET.quarters + 1);
+});
+test('hidden chances show up in the simulated prices', () => {
+    const ups = {}, n = {};
+    for (let i = 0; i < 1500; i++) { const m = E.makeMarket('t' + i); m.chances.forEach((p, s) => m.prices[s].slice(1).forEach((x, t) => { n[p] = (n[p] || 0) + 1; if (x > m.prices[s][t]) ups[p] = (ups[p] || 0) + 1; })); }
+    for (const p in n) assert.ok(Math.abs(ups[p] / n[p] - p) < 0.01, p);
+});
+test('in this market, following the evidence beats doing nothing on average', () => {
+    const y = E.typicalYardsticks(); assert.ok(y.follow > y.hold * 1.05, JSON.stringify(y));
+});
+test('trades conserve money and average cost is right', () => {
+    const m = E.makeMarket('a'), p = m.prices[0][3];
+    const before = E.replay(m, [], 3), after = E.replay(m, [{ t: 3, s: 0, side: 'buy', shares: 10 }], 3);
+    assert.ok(Math.abs(before.value - after.value) < 1e-6);
+    assert.ok(Math.abs(after.cost[0] - (100 + p) / 2) < 1e-9);
+    assert.ok(Math.abs(after.cash - (4000 - 10 * p)) < 1e-9);
+});
+test('the disposition measure follows Odean, and never judges on thin evidence', () => {
+    const m = { prices: [[100, 110, 120], [100, 110, 90], [100, 90, 80], [100, 90, 100]] };
+    const c = E.replay(m, [{ t: 1, s: 0, side: 'sell', shares: 5 }], 1).count;
+    assert.deepEqual(c, { gainsSold: 1, gainsKept: 1, lossesSold: 0, lossesKept: 2 });
+    // No sale on a date means nothing is counted for that date.
+    assert.deepEqual(E.replay(m, [{ t: 1, s: 0, side: 'sell', shares: 5 }], 2).count, c);
+    assert.equal(E.disposition(c).enough, false);
+    assert.equal(E.disposition({ gainsSold: 0, gainsKept: 0, lossesSold: 0, lossesKept: 0 }).verdict, 'never sold');
+    const one = E.replay({ prices: [[100, 110]] }, [{ t: 1, s: 0, side: 'sell', shares: 5 }], 1).count;
+    assert.equal(one.gainsSold, 0, 'a single holding offers no choice of what to sell');
+    const d = E.disposition({ gainsSold: 6, gainsKept: 4, lossesSold: 2, lossesKept: 8 });
+    assert.ok(Math.abs(d.gap - 0.4) < 1e-9);
+});
+const sample = (name, option) => ({ name, className: 'fin301', before: 4, after: 8, answers: { [questions[0].id]: { option, certainty: 2 } }, desk: { value: 10500, count: { gainsSold: 3, gainsKept: 4, lossesSold: 1, lossesKept: 6 } } });
+test('result codes survive a round trip, line wrapping, surrounding text and non-Latin names', () => {
+    const code = E.encodeResult(questions, sample('สมชาย Ng', 'a'));
+    const wrapped = 'Hi, my code is ' + code.replace(/(.{40})/g, '$1\r\n> ') + '\nThanks!';
+    for (const text of [code, wrapped]) { const { students, bad } = E.decodeResults(questions, text); assert.equal(bad.length, 0); assert.deepEqual(students[0], sample('สมชาย Ng', 'a')); }
+});
+test('damaged codes are reported, and handing in twice counts once', () => {
+    const one = E.encodeResult(questions, sample('Ann', 'a')), two = E.encodeResult(questions, sample('ann ', 'b'));
+    const r = E.decodeResults(questions, [one, two, one.replace('BFQ2.W', 'BFQ2.X'), 'BFQ2.nonsense'].join('\n'));
+    assert.equal(r.students.length, 1); assert.equal(r.students[0].answers[questions[0].id].option, 'b'); assert.equal(r.bad.length, 2);
+});
