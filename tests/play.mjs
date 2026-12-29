@@ -38,6 +38,7 @@ async function play(page, tag, answerIndex) {
             if (r === 1 && c === 0) await look(page, tag + '-5-case');
             await page.locator('.sure button').nth((r + c) % 3).click();
             await page.locator('#result').waitFor();
+            assert.ok(await page.evaluate(() => ['#result', '.option'].every(s => { const b = document.querySelector(s).getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight; })), 'the result and your own answer are on screen');
             if (r === 1 && c === 0) await look(page, tag + '-6-feedback');
             if (r === 2 && c === 2) { await page.reload(); continue; }   // progress survives a reload
             await page.getByRole('button', { name: 'Next', exact: true }).click();

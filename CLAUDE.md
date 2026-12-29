@@ -46,6 +46,7 @@ Raise `?v=` in `index.html`, `app.js` and `certificate.js` when shipped files ch
 - The home screen shows where the player is and what comes next. Show the opening result once, then keep it in the report
 - Say things once. Put reference material (field guide, opening result, hand-in form outside a class) in a closed `details`
 - In a case, the question itself is the last paragraph of `text`, after a blank line, and is shown in bold
+- After an answer, show the result first, then the player's answer, the best answer and the lesson. The other options stay folded
 - No bars for one player's bias counts: "1 of 1" as a full bar overstates it. Class totals may use bars
 - The header stays on one line and nothing scrolls sideways at 320px. Tap targets are at least 44px high
 - Check both themes, and that headings go down one level at a time

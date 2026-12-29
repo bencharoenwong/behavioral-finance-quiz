@@ -116,7 +116,10 @@ button.option:hover{border-color:var(--soft)}
 .sure button:hover:enabled{border-color:var(--ink)}
 .sure button:disabled{opacity:.45;cursor:default}
 .sure small{font-size:14px;color:var(--soft);line-height:1.35}
-.result{padding:16px 20px;border-radius:12px;margin-bottom:18px;outline:0}
+.result{padding:16px 20px;border-radius:12px;margin-top:22px;outline:0;scroll-margin-top:12px}
+.result+.options{margin-top:12px}
+.sure,#check{scroll-margin-bottom:16px}
+.others{margin-top:22px}.others .options{margin-top:4px;color:var(--ink)}
 .result strong{font-size:21px;display:block}
 .result.ok{background:var(--good-bg)}.result.no{background:var(--bad-bg)}
 .lesson{margin-top:22px;padding:18px 20px;background:var(--sunk);border-radius:12px}
@@ -157,6 +160,7 @@ section.block{padding-top:36px}
 .desk-top dd{font-size:21px;font-weight:700;line-height:1.2}
 .shares{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px;margin-top:18px}
 .share{padding:16px 18px;background:var(--card);border:1.5px solid var(--line);border-radius:12px;display:grid;gap:10px}
+.share h2{font-size:18px;letter-spacing:0}
 .share header{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 .share .price{font-size:21px;font-weight:700}
 .share svg{display:block;width:100%;height:76px;overflow:visible}
