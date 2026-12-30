@@ -291,11 +291,12 @@ function report(focus) {
 let roster = '', rosterIsSample = false;
 try { roster = sessionStorage.getItem('bfq-roster') || ''; } catch { /* fine without it */ }
 const classLink = c => (/claude/.test(location.hostname) ? PUBLIC_URL : location.origin + location.pathname) + '#class-' + encodeURIComponent(slug(c));
+const played = s => (s ? new Date(s * 1000).toLocaleString('sv').slice(0, 16) : '–');   // 2026-12-30 14:05, which spreadsheets read as a date
 function rosterRow(r) {
     const s = E.summarise(questions, r.answers), d = r.desk && E.disposition(r.desk.count);
-    return [r.name || 'No name', s.done, s.done ? pct(s.accuracy) : '–', s.done ? signed(s.points) : '–', s.done ? signed(Math.round(s.gap * 100)) : '–', r.before ?? '–', r.after ?? '–', d?.enough ? signed(Math.round(d.gap * 100)) : '–', r.desk ? usd(r.desk.value) : '–', r.desk?.market ?? '–'];
+    return [r.name || 'No name', s.done, s.done ? pct(s.accuracy) : '–', s.done ? signed(s.points) : '–', s.done ? signed(Math.round(s.gap * 100)) : '–', r.before ?? '–', r.after ?? '–', d?.enough ? signed(Math.round(d.gap * 100)) : '–', r.desk ? usd(r.desk.value) : '–', played(r.savedAt), r.desk?.market ?? '–'];
 }
-const COLS = ['Student', 'Cases', 'Right', 'Points', 'Too sure by', 'Range test 1', 'Range test 2', 'Winners minus losers sold', 'Desk value', 'Desk market'];
+const COLS = ['Student', 'Cases', 'Right', 'Points', 'Too sure by', 'Range test 1', 'Range test 2', 'Winners minus losers sold', 'Desk value', 'Last played', 'Desk market'];
 // For spreadsheets: numbers it can add up, and names it can't mistake for a formula.
 const plainNumber = c => String(c).replace('−', '-').replace(/[+$,]/g, '');
 const plainText = c => String(c).replace(/[\s"]+/g, ' ').trim().replace(/^(?=[=+\-@])/, "'");   // a quote mark would hide what follows it
@@ -303,7 +304,7 @@ function classResults() {
     if (!roster.trim()) return '';
     const { students, bad, sameName } = E.decodeResults(questions, roster);
     const warn = bad.length ? `<p class="error">${plural(bad.length, 'code')} could not be read, probably because part was cut off. Ask for ${bad.length === 1 ? 'it' : 'them'} again: ${bad.map(esc).join(', ')}…</p>` : '';
-    const twins = sameName.length ? `<p class="note" style="margin-top:14px">More than one playthrough was sent under the name ${sameName.map(n => `<b>${esc(n)}</b>`).join(', ')}. They are counted separately, in the order you pasted them. If one is a replay, delete that code above so that only the first attempt counts.</p>` : '';
+    const twins = sameName.length ? `<p class="note" style="margin-top:14px">More than one playthrough was sent under the name ${sameName.map(n => `<b>${esc(n)}</b>`).join(', ')}. They may be different students, so each one counts. If you know that one is a replay, "Last played" in the table shows which came later: delete its code above and that row goes.</p>` : '';
     if (!students.length) return warn || '<p class="error">No codes found. A code starts with BFQ2.</p>';
     const c = E.summariseClass(questions, students);
     return `${warn}${twins}${rosterIsSample ? '<p class="note" style="margin-top:14px">These are made-up students, to show what a class looks like.</p>' : ''}

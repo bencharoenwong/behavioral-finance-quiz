@@ -68,7 +68,7 @@ const checks = {
         await page.locator('.cert img[alt="Certificate for Ann Lee"]').waitFor();
         await page.getByRole('button', { name: 'Copy table' }).click(); await page.getByText('Copied').waitFor();
         const cells = (await page.evaluate(() => navigator.clipboard.readText())).split('\n').slice(1).map(r => r.split('\t'));
-        for (const [name, ...rest] of cells) { assert.doesNotMatch(name, /^[=+\-@]|"/); for (const c of rest.slice(0, -1)) assert.match(c, /^-?[\d.]+%?$|^–$/, c); }
+        for (const [name, ...rest] of cells) { assert.doesNotMatch(name, /^[=+\-@]|"/); assert.match(rest.at(-2), /^\d{4}-\d\d-\d\d \d\d:\d\d$/); for (const c of rest.slice(0, -2)) assert.match(c, /^-?[\d.]+%?$|^–$/, c); }
         assert.ok(cells.some(r => +r[3] < 0), 'negative points are numbers'); assert.deepEqual(cells.map(r => r.at(-1)).sort(), ['fin', 'fin', 'fin', 'own']);
     },
     async 'browsers without light-dark() still get readable colours'(page) {
