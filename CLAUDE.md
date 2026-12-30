@@ -8,10 +8,10 @@ A static web game that trains people to notice behavioral biases in investing. P
 
 ## Layout
 
-- `financial_education_game.json`: all content. `modules[].questions[]`, `rangeTests.A/B`, `concepts`, `levels`
+- `financial_education_game.json`: all content. `modules[].questions[]`, `extra.questions[]` (the optional round), `rangeTests.A/B`, `concepts`, `levels`
 - `engine.js`: pure functions for scoring, the simulated market, the disposition measure and result codes. Keep the DOM out of it
 - `certificate.js`: draws certificate images. Who has earned one is decided by `remaining` in `engine.js`
-- `app.js`: views, routing by URL hash (`#home`, `#before`, `#round-1` to `#round-5`, `#desk`, `#after`, `#review`, `#report`, `#certificate`, `#teacher`, `#class-<name>`), and saved state (`localStorage` key `bfq2`)
+- `app.js`: views, routing by URL hash (`#home`, `#before`, `#round-1` to `#round-5`, `#desk`, `#after`, `#sizing` and `#trader` (optional, open once the main training is done), `#review`, `#report`, `#certificate`, `#teacher`, `#class-<name>`), and saved state (`localStorage` key `bfq2`)
 - `docs/THEORY.md`: research basis and known limits. Update it when a mechanic or claim changes
 
 ## Checks before committing
@@ -39,6 +39,8 @@ Raise every `?v=` (a test checks they match) in `index.html`, `app.js` and `cert
 
 - Do not add streaks, scarcity or loss-framed nudges: the game teaches people to resist them
 - Scores use first attempts only. Certainty marks (+1/0, +2/−2, +3/−6) are a tested scheme: do not tune one number alone
+- The optional round never affects the score, the review list, the certificate or older result codes. Add optional material to `extra`, not to `modules`
+- The optional round teaches risk habits, not how to pick trades. No signals, chart patterns or advice to trade
 - Student data stays in the browser. No analytics or third-party requests
 
 ## Interface rules

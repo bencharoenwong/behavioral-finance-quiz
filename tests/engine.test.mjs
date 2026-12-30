@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as E from '../engine.js';
 const quiz = JSON.parse(readFileSync(new URL('../financial_education_game.json', import.meta.url)));
-const questions = quiz.modules.flatMap(m => m.questions);
+const questions = quiz.modules.flatMap(m => m.questions), extras = quiz.extra.questions, every = [...questions, ...extras];
 
 test('every case has one best answer, and every option has feedback and a valid bias tag or none', () => {
-    assert.equal(new Set(questions.map(q => q.id)).size, questions.length);
-    for (const q of questions) {
+    assert.equal(new Set(every.map(q => q.id)).size, every.length);
+    for (const q of every) {
         assert.equal(q.options.length, 4, q.id);
         assert.equal(typeof q.correctAnswer, 'string', q.id);
         assert.ok(q.takeaway && q.source && q.concepts.every(c => quiz.concepts[c]), q.id);
@@ -18,10 +18,10 @@ test('every case has one best answer, and every option has feedback and a valid 
     }
 });
 test('each module includes a sound decision, so "it is always a bias" does not work', () => {
-    for (const m of quiz.modules) assert.equal(m.questions.filter(q => q.soundDecision).length, 1, m.title);
+    for (const m of [...quiz.modules, quiz.extra]) assert.equal(m.questions.filter(q => q.soundDecision).length, 1, m.title);
 });
 test('neither length nor position gives the answer away', () => {
-    const n = questions.length, share = f => questions.filter(f).length / n;
+    const n = every.length, share = f => every.filter(f).length / n;
     const rank = (q, pick) => pick(...q.options.map(o => o.text.length)) === q.options.find(o => o.id === q.correctAnswer).text.length;
     assert.ok(share(q => rank(q, Math.max)) <= 0.36);
     assert.ok(share(q => rank(q, Math.min)) <= 0.36);
@@ -120,7 +120,7 @@ test('the disposition measure follows Odean, and never judges on thin evidence',
     const d = E.disposition({ gainsSold: 6, gainsKept: 4, lossesSold: 2, lossesKept: 8 });
     assert.ok(Math.abs(d.gap - 0.4) < 1e-9);
 });
-const sample = (name, option) => ({ name, className: 'fin301', cleared: {}, before: 4, after: 8, answers: { [questions[0].id]: { option, certainty: 2 } }, desk: { value: 10500, count: { gainsSold: 3, gainsKept: 4, lossesSold: 1, lossesKept: 6, sales: 4 }, market: 'fin301' }, id: 'abc', savedAt: 100 });
+const sample = (name, option) => ({ name, className: 'fin301', cleared: {}, before: 4, after: 8, answers: { [questions[0].id]: { option, certainty: 2 } }, desk: { value: 10500, count: { gainsSold: 3, gainsKept: 4, lossesSold: 1, lossesKept: 6, sales: 4 }, market: 'fin301' }, id: 'abc', savedAt: 100, sizing: null });
 test('result codes survive a round trip, line wrapping, surrounding text and non-Latin names', () => {
     const code = E.encodeResult(questions, sample('สมชาย Ng', 'a'));
     const wrapped = 'Hi, my code is ' + code.replace(/(.{40})/g, '$1\r\n> ') + '\nThanks!';
@@ -160,6 +160,26 @@ test('desk buttons buy one lot or the cash left, sell half, sell all, or do noth
     const spent = { t: 0, s: 1, side: 'buy', shares: 36 };
     assert.equal(o([spent], 'buy').shares, 2, '$400 left'); assert.equal(o([{ ...spent, shares: 40 }], 'buy'), null);
     assert.equal(o([{ t: 1, s: 0, side: 'sell', shares: 10 }], 'all'), null);
+});
+test('sizing game: stakes multiply, the game stops when the money is gone, and the maths matches play', () => {
+    const r = E.playCoin([true, false, true], [50, 50, 20]); assert.deepEqual(r.path, [100, 150, 75, 90]); assert.equal(r.average, 40);
+    assert.equal(r.afterWin, 50); assert.equal(r.afterLoss, 20); assert.equal(r.over, false);
+    const lost = E.playCoin([false], [100]); assert.ok(lost.bust && lost.over);
+    const seeds = Array.from({ length: 4000 }, (_, i) => E.makeFlips('s' + i));
+    assert.ok(Math.abs(seeds.flat().filter(Boolean).length / 160000 - 0.6) < 0.01);
+    for (const stake of [10, 20, 40, 60]) {
+        const ends = seeds.map(f => E.playCoin(f, Array(40).fill(stake)).value).sort((x, y) => x - y), exact = E.fixedStake(stake);
+        assert.ok(Math.abs(ends[2000] / exact.middle - 1) < 0.01, `middle at ${stake}%`); assert.ok(Math.abs(ends.filter(x => x < 50).length / 4000 - exact.halved) < 0.03, `halved at ${stake}%`);
+    }
+    const best = [5, 10, 15, 20, 25, 30, 40].map(s => [E.fixedStake(s).middle, s]).sort((x, y) => y[0] - x[0])[0]; assert.equal(best[1], 20);
+});
+test('the extra round changes no score, certificate or older code', () => {
+    const answers = Object.fromEntries(questions.map(q => [q.id, { option: q.correctAnswer, certainty: 1 }])), base = { ...sample('Ann', 'a'), answers };
+    const wrong = { ...base, answers: { ...answers, [extras[0].id]: { option: 'b', certainty: 3 } }, sizing: { value: 224, average: 20, flips: 'fin301' } };
+    assert.equal(E.summarise(questions, wrong.answers).points, E.summarise(questions, answers).points); assert.ok(E.remaining(questions, wrong).done);
+    const back = code => E.decodeResults(questions, code, extras).students[0];
+    assert.deepEqual(back(E.encodeResult(questions, wrong, extras)), { ...wrong, key: 'abc ann' });
+    const old = back(E.encodeResult(questions, base)); assert.equal(old.sizing, null); assert.deepEqual(old.answers, answers);
 });
 test('class totals add up', () => {
     const [q, q2] = questions, r = (option, before, gainsSold) => ({ answers: { [q.id]: { option, certainty: 3 }, [q2.id]: { option: q2.correctAnswer, certainty: 1 } }, before, after: null, desk: { count: { gainsSold, gainsKept: 10 - gainsSold, lossesSold: 1, lossesKept: 9 } } });

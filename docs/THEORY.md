@@ -11,6 +11,7 @@ What each part rests on, how firm that evidence is, and what the game cannot sho
 | Certainty marks | Certainty-based marking, Gardner-Medwin (UCL). Marks of +1/0, +2/−2 and +3/−6 make honest confidence the best strategy, with thresholds at 67% and 80% | None in the marks |
 | Trading desk | Weber and Camerer (1998), *JEBO*: shares with fixed, unequal chances of rising, so past rises are real evidence and selling winners is a mistake on average | Shorter, with our own price steps |
 | Winners and losers sold | Odean (1998), *Journal of Finance*: share of gains realised against share of losses realised | Needs two or more holdings, at least four of each kind, a gap above 10 points and a gap beyond chance before it names a pattern |
+| Sizing game (optional) | Haghani and Dewey (2016): 61 finance students and young professionals bet on a coin they knew landed heads 60% of the time; 28% went bust. Kelly (1956): staking 20% of your money makes this coin grow fastest | Theirs allowed any stake, bets on tails and 30 minutes of betting, for real money with a capped prize. Ours has 40 flips, six stake sizes and heads only |
 | Feedback and practice | Morewedge and others (2015): one training game with personal feedback cut measured bias by at least 31.94% at once and 23.57% two months later | Theirs taught different biases in a different game. Those figures are not a forecast for this one |
 | Sound decisions | One case per round has no error, so that players can't score by calling everything a bias | Our design choice, not a tested one |
 
@@ -22,6 +23,9 @@ What each part rests on, how firm that evidence is, and what the game cannot sho
 - **Endowment effect.** Its size depends on experimental procedure (Plott and Zeiler, 2005). The case tests whether a holding would be bought today, which does not rely on a particular size.
 - **Self-attribution.** The cited paper (Gervais and Odean, 2001) is a model, not an experiment, and is described as one.
 
+- **Risk after losses.** Coval and Shumway (2005) found that futures traders took more risk after losing mornings, and Thaler and Johnson (1990) found a pull towards breaking even. Other studies find less risk after losses. Imas (2016) puts the difference down to whether the loss has been realised, and a later experiment confirmed only part of that. The case makes no claim about how most people react.
+- **Stop-losses.** Whether they help depends on whether prices trend (Kaminski and Lo, 2014). The case states its assumption that past prices say nothing about future ones.
+
 ## Psychology and finance use some words differently
 
 - **Loss aversion** (losses weigh more than gains), the **reflection effect** (attitude to risk flips for losses) and the **disposition effect** (selling winners, keeping losers) are kept separate. Textbooks often merge them.
@@ -30,6 +34,10 @@ What each part rests on, how firm that evidence is, and what the game cannot sho
 - **Herding** can be rational when others know something (Bikhchandani and Sharma, 2001). The cases turn on having no independent reason.
 - **"False diversification"** and **"over-diagnosis"** are teaching labels, not standard terms in the literature.
 - The five round titles group cases for teaching. They are not an accepted scientific classification.
+
+## What the optional round is for
+
+It teaches the habits that limit damage: know the average result of a method, keep bets small, plan the exit, and judge the plan over many trades. It is not a case for trading. Of people who began day trading Brazilian index futures in 2013 to 2015 and kept at it for at least 300 days, 97% lost money (Chague and others, 2019). It leaves out chart patterns and signals, and it never changes the score or the certificate.
 
 ## What the game cannot show
 

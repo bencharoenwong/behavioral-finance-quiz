@@ -171,6 +171,39 @@ export function typicalYardsticks(runs = 2000) {
     return { hold: hold / runs, follow: follow / runs };
 }
 
+/* ---------- the sizing game ----------
+   A coin known to land heads 60% of the time, always bet on heads, after Haghani and Dewey (2016).
+   Every bet is a good one, so only its size decides how it goes. */
+export const COIN = { chance: 0.6, flips: 40, start: 100, bust: 1, stakes: [5, 10, 20, 40, 60, 100] };
+export function makeFlips(seed) {
+    const random = rng(hash('coin-' + seed));
+    return Array.from({ length: COIN.flips }, () => random() < COIN.chance);
+}
+// stakes: percentages of the money held at the time, one per flip played. The game ends early below $1.
+export function playCoin(flips, stakes) {
+    const path = [COIN.start];
+    for (const [i, stake] of stakes.entries()) path.push(path[i] * (1 + (flips[i] ? stake : -stake) / 100));
+    const value = path.at(-1), average = list => (list.length ? list.reduce((sum, x) => sum + x, 0) / list.length : null);
+    const after = won => stakes.filter((_, i) => i && flips[i - 1] === won);
+    return {
+        path, value, bust: value < COIN.bust, over: value < COIN.bust || stakes.length >= COIN.flips,
+        average: average(stakes), afterWin: average(after(true)), afterLoss: average(after(false)),
+        enough: after(true).length >= 5 && after(false).length >= 5
+    };
+}
+// One stake held throughout: the middle result and the chance of losing more than half. Worked out exactly.
+export function fixedStake(stake) {
+    const { chance: p, flips: n, start } = COIN, f = stake / 100;
+    let ways = 1, below = 0, reached = 0, middle = null;
+    for (let heads = 0; heads <= n; heads++) {
+        const odds = ways * p ** heads * (1 - p) ** (n - heads), end = start * (1 + f) ** heads * (1 - f) ** (n - heads);
+        reached += odds; if (middle === null && reached >= 0.5) middle = end;
+        if (end < start / 2) below += odds;
+        ways = ways * (n - heads) / (heads + 1);
+    }
+    return { middle, halved: below };
+}
+
 /* ---------- result codes: how a student hands in work without an account or a server ---------- */
 const toBase64 = text => btoa(String.fromCharCode(...new TextEncoder().encode(text)))
     .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -191,34 +224,39 @@ export function remaining(questions, r) {
     };
     return { ...left, done: !Object.values(left).some(Boolean) };
 }
-export function encodeResult(questions, result) {
-    // One pair of characters per question, in file order: option then certainty, or "--".
-    const cases = questions.map(q => { const a = result.answers[q.id]; return a ? a.option + a.certainty : '--'; }).join('');
+// One pair of characters per question, in file order: option then certainty, or "--".
+const packAnswers = (questions, answers) => questions.map(q => { const a = answers[q.id]; return a ? a.option + a.certainty : '--'; }).join('');
+function unpackAnswers(questions, text, into) {
+    questions.forEach((q, i) => { const pair = String(text ?? '').slice(i * 2, i * 2 + 2); if (/^[a-d][123]$/.test(pair)) into[q.id] = { option: pair[0], certainty: +pair[1] }; });
+}
+// extras: the cases of the optional round. They travel at the end, so codes made without them still read.
+export function encodeResult(questions, result, extras = []) {
+    const cases = packAnswers(questions, result.answers);
     const body = toBase64(JSON.stringify([result.name, result.className, cases, result.before, result.after,
         result.desk ? [result.desk.value, result.desk.count.gainsSold, result.desk.count.gainsKept, result.desk.count.lossesSold, result.desk.count.lossesKept, result.desk.count.sales ?? null, result.desk.market ?? null] : null,
-        questions.map(q => (result.cleared?.[q.id] ? 1 : 0)).join(''), result.id, result.savedAt]));
+        questions.map(q => (result.cleared?.[q.id] ? 1 : 0)).join(''), result.id, result.savedAt,
+        packAnswers(extras, result.answers), result.sizing ? [result.sizing.value, result.sizing.average, result.sizing.flips ?? null] : null]));
     return `BFQ2.${body}.${check(body)}`;
 }
-export function decodeResults(questions, text) {
+export function decodeResults(questions, text, extras = []) {
     const good = [], bad = [];
     // Email programs wrap long lines, so rejoin a code that was broken across them.
     for (const chunk of text.split(/(?=BFQ2\.)/).filter(c => c.startsWith('BFQ2.'))) {
         const m = chunk.replace(/=?\r?\n[ \t>]*/g, '').match(/^BFQ2\.([\w-]+)\.([0-9a-z]{7})/);
         try {
             if (!m || check(m[1]) !== m[2]) throw new Error('damaged');
-            const [name, className, cases, before, after, desk, clearedBits, id, savedAt] = JSON.parse(fromBase64(m[1]));
+            const [name, className, cases, before, after, desk, clearedBits, id, savedAt, extraCases, sizing] = JSON.parse(fromBase64(m[1]));
             const answers = {}, cleared = {};
-            questions.forEach((q, i) => {
-                const pair = String(cases).slice(i * 2, i * 2 + 2);
-                if (/^[a-d][123]$/.test(pair)) answers[q.id] = { option: pair[0], certainty: +pair[1] };
-                if (String(clearedBits ?? '')[i] === '1') cleared[q.id] = true;
-            });
+            unpackAnswers(questions, cases, answers); unpackAnswers(extras, extraCases, answers);
+            questions.forEach((q, i) => { if (String(clearedBits ?? '')[i] === '1') cleared[q.id] = true; });
             const n = x => (Number.isFinite(x) ? x : null);
             good.push({
                 name: String(name ?? '').slice(0, 80), className: String(className ?? '').slice(0, 40), answers, cleared,
                 before: n(before), after: n(after), id: String(id ?? '').slice(0, 12), savedAt: n(savedAt) ?? 0,
                 desk: Array.isArray(desk) && desk.length >= 5 && desk.slice(0, 5).every(Number.isFinite)
-                    ? { value: desk[0], count: { gainsSold: desk[1], gainsKept: desk[2], lossesSold: desk[3], lossesKept: desk[4], sales: n(desk[5]) ?? undefined }, market: typeof desk[6] === 'string' ? desk[6].slice(0, 60) : null } : null
+                    ? { value: desk[0], count: { gainsSold: desk[1], gainsKept: desk[2], lossesSold: desk[3], lossesKept: desk[4], sales: n(desk[5]) ?? undefined }, market: typeof desk[6] === 'string' ? desk[6].slice(0, 60) : null } : null,
+                sizing: Array.isArray(sizing) && sizing.slice(0, 2).every(Number.isFinite) && sizing.length >= 2
+                    ? { value: sizing[0], average: sizing[1], flips: typeof sizing[2] === 'string' ? sizing[2].slice(0, 60) : null } : null
             });
         } catch { bad.push(chunk.slice(0, 24)); }
     }

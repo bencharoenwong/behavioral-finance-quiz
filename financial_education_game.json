@@ -1125,6 +1125,229 @@
       ]
     }
   ],
+  "extra": {
+    "title": "Thinking like a trader",
+    "description": "Edge, size and exits",
+    "questions": [
+      {
+        "id": "w1",
+        "concepts": [
+          "loss-aversion"
+        ],
+        "text": "Two trading methods, tested over thousands of trades. Figures are after costs, and $100 is a small sum to you.\n\nMethod A wins 7 trades in 10. It makes $30 on a win and loses $100 on a loss.\nMethod B wins 4 trades in 10. It makes $200 on a win and loses $100 on a loss.\n\nWhich do you use for the next few hundred trades?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Method B, as it makes more on average",
+            "bias": null,
+            "feedback": "B averages 0.4 × $200 − 0.6 × $100 = $20 gained a trade. A averages 0.7 × $30 − 0.3 × $100 = $9 lost."
+          },
+          {
+            "id": "b",
+            "text": "Method A, as it wins far more often",
+            "bias": null,
+            "feedback": "How often you win is half the sum. A's rare losses are more than three times its wins, so it loses $9 a trade on average."
+          },
+          {
+            "id": "c",
+            "text": "Method A: six losses in ten is too much to take",
+            "bias": "loss-aversion",
+            "feedback": "B is uncomfortable to use, but it pays you $20 a trade for the discomfort. A feels better and costs you $9."
+          },
+          {
+            "id": "d",
+            "text": "Half your trades with each, to spread the risk",
+            "bias": "false-diversification",
+            "feedback": "Spreading helps between good bets. Adding a method that loses on average lowers your result from $20 a trade to about $5.50."
+          }
+        ],
+        "correctAnswer": "a",
+        "takeaway": "Being right often isn't the same as making money. Multiply how often by how much.",
+        "source": "Expected value. In Harris and Schultz (1998), Journal of Financial Economics, day traders on Nasdaq's small-order system lost almost as often as they won and still made a small average profit."
+      },
+      {
+        "id": "w2",
+        "concepts": [
+          "exponential-growth-bias"
+        ],
+        "text": "You have $10,000 and a bet in your favour. Each time, you stake half of all the money you have. A win gains the amount staked, and a loss loses it.\n\nYou win 6 of the first 10 bets. Roughly how much do you have now?",
+        "options": [
+          {
+            "id": "a",
+            "text": "$7,100",
+            "bias": null,
+            "feedback": "Each win multiplies your money by 1.5 and each loss by 0.5. Six wins and four losses multiply it by about 0.71, in any order. The odds were good and the stake was too big."
+          },
+          {
+            "id": "b",
+            "text": "$20,000",
+            "bias": "exponential-growth-bias",
+            "feedback": "That adds two extra wins of $5,000. The stake changes with your money, so gains and losses multiply instead of adding."
+          },
+          {
+            "id": "c",
+            "text": "$22,500",
+            "bias": "exponential-growth-bias",
+            "feedback": "That lets four wins cancel four losses. They don't: up 50% and then down 50% leaves you with 75% of what you had."
+          },
+          {
+            "id": "d",
+            "text": "It depends on the order of wins",
+            "bias": null,
+            "feedback": "It feels as if it should, but multiplying gives the same answer in any order."
+          }
+        ],
+        "correctAnswer": "a",
+        "takeaway": "A good bet that is too big becomes a bad one. A 50% loss needs a 100% gain to recover.",
+        "source": "Kelly (1956), Bell System Technical Journal, on how much to stake. In Haghani and Dewey (2016), 28% of 61 finance students and young professionals went bust betting on a coin they knew was in their favour."
+      },
+      {
+        "id": "w3",
+        "concepts": [
+          "break-even-effect"
+        ],
+        "text": "You trade to a written plan that has made money over several years. By noon you are down $2,000, which is within the daily limit it allows. Now a trade appears that fits the plan.\n\nWhat do you do?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Take it at your usual size, as planned",
+            "bias": null,
+            "feedback": "The trade is as good as it would have been at breakfast. Your plan already covers how much to risk and when to stop for the day."
+          },
+          {
+            "id": "b",
+            "text": "Take it at double size, to finish the day level",
+            "bias": "break-even-effect",
+            "feedback": "Finishing level matters only to today's score. Doubling the risk needs a better trade, and this is the usual one."
+          },
+          {
+            "id": "c",
+            "text": "Take it at double size, as a win is due",
+            "bias": "gamblers-fallacy",
+            "feedback": "This trade doesn't know about the earlier ones. Its odds are the same as ever."
+          },
+          {
+            "id": "d",
+            "text": "Leave it, as today is clearly going against you",
+            "bias": "small-numbers",
+            "feedback": "A few losses in one morning are ordinary for a method like this. Your plan's limit is there to say when to stop, and you haven't reached it."
+          }
+        ],
+        "correctAnswer": "a",
+        "takeaway": "The next trade doesn't know you are behind.",
+        "source": "Coval and Shumway (2005), Journal of Finance: Chicago futures traders were about 15% more likely to take above-average risk in the afternoon after a losing morning than after a winning one. Thaler and Johnson (1990), Management Science, describe the pull of breaking even."
+      },
+      {
+        "id": "w4",
+        "concepts": [
+          "loss-aversion"
+        ],
+        "text": "You hold a share index fund that you expect to beat cash over time. An app offers a rule: whenever the fund falls 10%, sell it and hold cash for three months. Suppose past prices say nothing about future ones.\n\nWhat would the rule do to your average return?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Lower it, as you miss some expected gains",
+            "bias": null,
+            "feedback": "If prices have no memory, the fund's prospects after a fall are as good as before. The rule swaps them for cash. It does make the ride smoother, which may be worth paying for."
+          },
+          {
+            "id": "b",
+            "text": "Raise it, by missing the rest of each fall",
+            "bias": "recency-bias",
+            "feedback": "That assumes a fall tends to continue, and here past prices say nothing. If falls did tend to continue, the rule could help."
+          },
+          {
+            "id": "c",
+            "text": "Raise it, as avoiding a loss is worth more",
+            "bias": "loss-aversion",
+            "feedback": "Losses may feel larger, but the average counts them the same as gains. While in cash you miss both."
+          },
+          {
+            "id": "d",
+            "text": "Nothing, as gains and losses missed even out",
+            "bias": null,
+            "feedback": "They would even out if the fund had no edge over cash. You hold it because you expect it to do better, so on average you miss a gain."
+          }
+        ],
+        "correctAnswer": "a",
+        "takeaway": "A stop-loss limits a loss. It can add return only if falls tend to continue.",
+        "source": "Kaminski and Lo (2014), Journal of Financial Markets. Their earlier working paper shows that simple stop-loss rules lower expected return when prices follow a random walk, and can add value when prices trend."
+      },
+      {
+        "id": "w5",
+        "concepts": [
+          "small-numbers"
+        ],
+        "text": "Sam started day trading two months ago: 34 trades, 22 of them winners, up 12% after costs. Sam wants to leave a steady job to do it full time.\n\nWhat do you tell Sam?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Keep the job, and build a much longer record",
+            "bias": null,
+            "feedback": "A fair coin gives 22 or more heads in 34 tosses about 1 time in 16. With so many people trying, many will have a start like this by luck alone."
+          },
+          {
+            "id": "b",
+            "text": "Go ahead, as 22 wins in 34 shows real skill",
+            "bias": "small-numbers",
+            "feedback": "It might be skill. But 1 beginner in 16 would do as well by tossing a coin, so this can't tell you which one Sam is."
+          },
+          {
+            "id": "c",
+            "text": "Go ahead, with a strict limit on losses",
+            "bias": "overconfidence-bias",
+            "feedback": "A limit controls how much Sam can lose. It doesn't create an edge, and two months can't show there is one."
+          },
+          {
+            "id": "d",
+            "text": "Stop now, before the bad run that is due",
+            "bias": "gamblers-fallacy",
+            "feedback": "Nothing is due. The trouble is how little two months can tell you, in either direction."
+          }
+        ],
+        "correctAnswer": "a",
+        "takeaway": "A good start is what luck looks like too. Ask for a longer record, after costs.",
+        "source": "Chague, De-Losso and Giovannetti (2019), working paper: of people who began day trading Brazilian index futures in 2013 to 2015 and kept going for at least 300 days, 97% lost money. Barber and others (2014), Journal of Financial Markets: in Taiwan from 1992 to 2006, under 1% of day traders could reliably earn a profit after costs."
+      },
+      {
+        "id": "w6",
+        "concepts": [
+          "over-diagnosis"
+        ],
+        "text": "Your written plan risks 1% of your money on each trade and sells at a price you set beforehand. It has made money over several hundred trades. Today a share hit that price, so you sold and lost 1%. An hour later it was back above what you paid.\n\nWhat do you change?",
+        "options": [
+          {
+            "id": "a",
+            "text": "Nothing, on the strength of this trade",
+            "bias": null,
+            "feedback": "The plan expects some exits like this, and its results already include them. One trade is no reason to change a rule tested on hundreds."
+          },
+          {
+            "id": "b",
+            "text": "Set the selling price lower from now on",
+            "bias": "outcome-bias",
+            "feedback": "This judges the rule by one result. A lower price may be better, but only the full record can show it, and each loss would be bigger."
+          },
+          {
+            "id": "c",
+            "text": "Next time, wait an hour before selling",
+            "bias": "regret-aversion",
+            "feedback": "It would have spared you today's regret. On the days the price keeps falling, it would cost you more than the 1% you planned for."
+          },
+          {
+            "id": "d",
+            "text": "Work out which bias made you sell",
+            "bias": "over-diagnosis",
+            "feedback": "You followed a tested rule. A loss isn't evidence of a bias."
+          }
+        ],
+        "correctAnswer": "a",
+        "takeaway": "Judge the plan over many trades, not the last one. A planned loss isn't a mistake.",
+        "source": "Baron and Hershey (1988), Journal of Personality and Social Psychology, on judging decisions by how they turned out.",
+        "soundDecision": true
+      }
+    ]
+  },
   "rangeTests": {
     "A": [
       {
@@ -1411,6 +1634,11 @@
       "name": "Over-diagnosis",
       "description": "Calling a sound decision biased because of how it looks. This is our own label, not a standard term in the literature.",
       "antidote": "Check the reasoning, not the appearance."
+    },
+    "break-even-effect": {
+      "name": "Break-even effect",
+      "description": "After a loss, being drawn to risks that offer a chance to get back to level.",
+      "antidote": "Ask whether you would take this trade, at this size, if you were level."
     }
   },
   "levels": [

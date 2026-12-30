@@ -11,6 +11,7 @@ A free training game about the biases that cost investors money. It takes about 
 | Five rounds | Thirty short cases, each answered with a level of certainty | Which wrong reasons tempt them, and whether they are right as often as they are sure |
 | Trading desk | Sixteen quarters in a simulated market with known rules | Whether they sell winners more readily than losers |
 | Range test again | Ten new facts | Whether their ranges have widened |
+| Extra: thinking like a trader | Optional, once the rest is done. A bet-sizing game with a coin that favours them, and six cases on edge, size and exits | How a good bet goes wrong when it is too big. It never changes the score or the certificate |
 
 ## Use it with a class
 

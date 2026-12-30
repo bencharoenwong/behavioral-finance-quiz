@@ -71,6 +71,14 @@ const checks = {
         for (const [name, ...rest] of cells) { assert.doesNotMatch(name, /^[=+\-@]|"/); assert.match(rest.at(-2), /^\d{4}-\d\d-\d\d \d\d:\d\d$/); for (const c of rest.slice(0, -2)) assert.match(c, /^-?[\d.]+%?$|^–$/, c); }
         assert.ok(cells.some(r => +r[3] < 0), 'negative points are numbers'); assert.deepEqual(cells.map(r => r.at(-1)).sort(), ['fin', 'fin', 'fin', 'own']);
     },
+    async 'staking everything ends the sizing game, and the first result is kept'(page) {
+        await page.goto(url); await page.evaluate(({ ids }) => { const s = JSON.parse(localStorage.bfq2); Object.assign(s, { submitted: { A: true, B: true }, className: 'fin', deskResult: { seed: 'fin', value: 1, count: {} }, answers: Object.fromEntries(ids.map(([id, a]) => [id, { option: a, certainty: 1 }])) }); localStorage.bfq2 = JSON.stringify(s); }, { ids: questions.map(q => [q.id, q.correctAnswer]) });
+        await page.goto('about:blank'); await page.goto(url + '#sizing'); await page.getByRole('button', { name: 'Start' }).click();
+        const all = async () => { await page.click('#stake-100'); while (await page.locator('#flip').count()) await page.click('#flip'); await page.getByText('You went bust').waitFor(); };
+        await all(); const first = await page.evaluate(() => JSON.parse(localStorage.bfq2).sizingResult); assert.equal(first.value, 0); assert.equal(first.flips, 'fin');
+        await page.getByRole('button', { name: 'Play another coin' }).click(); assert.ok(await page.locator('#flip').isDisabled()); await all();
+        assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.bfq2).sizingResult), first);
+    },
     async 'browsers without light-dark() still get readable colours'(page) {
         await page.route('**/styles.css*', async r => { const res = await r.fetch(); await r.fulfill({ response: res, body: (await res.text()).replaceAll('light-dark(', 'no-such-thing(') }); });
         await page.goto(url); await page.locator('.hero').waitFor();

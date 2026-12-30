@@ -23,6 +23,7 @@ async function play(page, tag, answerIndex) {
     await page.getByText('fin-301').waitFor(); await look(page, tag + '-1-home');
     await page.locator('.gamble').nth(0).click(); await page.locator('.gamble').nth(1).click();
     await page.getByText('You played safe to win').waitFor(); await look(page, tag + '-2-instinct');
+    await page.goto(url + '#trader'); await page.getByText('It opens when you have finished').waitFor(); await page.goto(url + '#home');
     await page.locator('.hero .btn').click();
     // Range test: an incomplete form is refused, then accepted.
     await page.getByRole('button', { name: 'See how you did' }).click(); await page.getByText('10 questions still need').waitFor();
@@ -72,7 +73,17 @@ async function play(page, tag, answerIndex) {
     await page.click('#shape-banner'); await page.locator('.cert img[width="1584"]').waitFor();
     const banner = await Promise.all([page.waitForEvent('download'), page.click('#cert-save')]); if (shots) await banner[0].saveAs(`${shots}/${tag}-banner.png`);
     const link = await page.getByRole('link', { name: "LinkedIn's certification form" }).getAttribute('href'); assert.match(link, /issueYear=20\d\d&issueMonth=\d+/); assert.ok(!link.includes('Ann'));
-    await page.goto(url + '#report'); await page.fill('#name', '<b>Ann</b> สมชาย');
+    // The optional round: open now, and it leaves the score and certificate alone.
+    await page.goto(url + '#report'); const before = await page.locator('h1 + p').textContent();
+    await page.goto(url + '#home'); await look(page, tag + '-12-home-extra'); await page.getByRole('link', { name: 'The sizing game' }).click(); await page.getByRole('button', { name: 'Start' }).click();
+    assert.ok(await page.locator('#flip').isDisabled(), 'a flip needs a stake');
+    for (let n = 0; n < 40; n++) { if (n % 4 === 0) await page.click('#stake-' + [10, 20, 40][(n / 4) % 3]); await page.click('#flip'); if (n === 8) await look(page, tag + '-13-sizing'); if (await page.getByText('Same coin, different sizes').count()) break; }
+    await page.getByText('Same coin, different sizes').waitFor(); await look(page, tag + '-14-sizing-done');
+    await page.getByRole('link', { name: 'Next: Thinking like a trader' }).click();
+    for (let c = 0; c < 6; c++) { await page.locator('.option').nth(answerIndex(0, c)).click(); await page.locator('.sure button').nth(c % 3).click(); await page.locator('#result').waitFor(); await page.getByRole('button', { name: 'Next', exact: true }).click(); }
+    await page.getByText("doesn't change your score").waitFor(); await look(page, tag + '-15-trader-done'); await page.getByRole('link', { name: 'Next: your certificate' }).click(); await page.locator('#cert-name').waitFor();
+    await page.goto(url + '#report'); assert.equal(await page.locator('h1 + p').textContent(), before); await page.getByText('You finished the sizing game').waitFor(); await look(page, tag + '-16-report-extra');
+    await page.fill('#name', '<b>Ann</b> สมชาย');
     return page.locator('#code').textContent();
 }
 const [a, b] = await Promise.all([
@@ -84,6 +95,7 @@ await t.goto(url + '#teacher'); await t.fill('#new-class', 'FIN 301 (Spring)'); 
 await t.fill('#roster', `Dear teacher, ${a} thanks\n${b}\nBFQ2.broken.0000000`);
 await t.getByText('1 code could not be read').waitFor();
 assert.equal(await t.locator('tbody tr').count(), 2, 'one name, two playthroughs'); await t.getByText('More than one playthrough').waitFor(); assert.equal(await t.locator('tbody b').count(), 0, 'names are text, not markup');
+await t.getByText('Same coin, different sizes: fin-301').waitFor(); await look(t, 'teacher-extra');
 await t.fill('#issuer', 'Prof. Sample'); await t.fill('#issue-name', 'Ann'); await t.locator('.cert img').waitFor();
 const all = await Promise.all([t.waitForEvent('download'), t.click('#issue-all')]); assert.equal(all[0].suggestedFilename(), '01-Ann-behavioral-finance.png'); if (shots) await all[0].saveAs(`${shots}/issued.png`);
 await t.getByRole('button', { name: 'Show a sample class' }).click(); assert.equal(await t.locator('tbody tr').count(), 12); await t.locator('.cert img').waitFor(); await look(t, 'teacher');
