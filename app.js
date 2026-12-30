@@ -105,7 +105,7 @@ function home(focus) {
     const list = steps(), next = nextStep().id, m = missed().length;
     show(`<section class="hero"><div class="wrap">${hero()}</div></section>
     <div class="wrap page">
-      ${state.className ? `<p class="note">You are in class <b>${esc(state.className)}</b>. ${state.desk && !ownMarket() ? 'You opened the trading desk before joining, so your market differs from the one the class trades.' : 'Everyone in it trades the same market.'}</p>` : ''}
+      ${state.className ? `<p class="note">You are in class <b>${esc(state.className)}</b>. ${(state.desk || state.deskResult) && !ownMarket() ? 'You opened the trading desk before joining, so your market differs from the one the class trades.' : 'Everyone in it trades the same market.'}</p>` : ''}
       <h2 ${state.className ? 'style="margin-top:28px"' : ''}>Your training</h2>
       <p class="soft">About 50 minutes in all. Your place is saved in this browser.${remaining().done ? '' : ' Finish everything to <a href="#certificate">earn a certificate</a>.'}</p>
       <ol class="path">${list.map((s, i) => `<li class="${s.done ? 'done' : s.id === next ? 'next' : ''}"><a href="#${s.id}"><span class="mark" aria-hidden="true">${s.done ? '✓' : i + 1}</span><span><b>${esc(s.title)}</b><small>${s.state || `${s.time} min · ${esc(s.about)}`}</small></span></a></li>`).join('')}</ol>
@@ -293,12 +293,12 @@ try { roster = sessionStorage.getItem('bfq-roster') || ''; } catch { /* fine wit
 const classLink = c => (/claude/.test(location.hostname) ? PUBLIC_URL : location.origin + location.pathname) + '#class-' + encodeURIComponent(slug(c));
 function rosterRow(r) {
     const s = E.summarise(questions, r.answers), d = r.desk && E.disposition(r.desk.count);
-    return [r.name || 'No name', s.done, s.done ? pct(s.accuracy) : '–', s.done ? signed(s.points) : '–', s.done ? signed(Math.round(s.gap * 100)) : '–', r.before ?? '–', r.after ?? '–', d?.enough ? signed(Math.round(d.gap * 100)) : '–', r.desk ? usd(r.desk.value) + (r.desk.sameMarket === false ? ' (other market)' : '') : '–'];
+    return [r.name || 'No name', s.done, s.done ? pct(s.accuracy) : '–', s.done ? signed(s.points) : '–', s.done ? signed(Math.round(s.gap * 100)) : '–', r.before ?? '–', r.after ?? '–', d?.enough ? signed(Math.round(d.gap * 100)) : '–', r.desk ? usd(r.desk.value) : '–', r.desk?.sameMarket == null ? '–' : r.desk.sameMarket ? 'Yes' : 'No'];
 }
-const COLS = ['Student', 'Cases', 'Right', 'Points', 'Too sure by', 'Range test 1', 'Range test 2', 'Winners minus losers sold', 'Desk value'];
+const COLS = ['Student', 'Cases', 'Right', 'Points', 'Too sure by', 'Range test 1', 'Range test 2', 'Winners minus losers sold', 'Desk value', 'Class market'];
 // For spreadsheets: numbers it can add up, and names it can't mistake for a formula.
 const plainNumber = c => String(c).replace('−', '-').replace(/[+$,]/g, '');
-const plainText = c => String(c).replace(/\s+/g, ' ').trim().replace(/^(?=[=+\-@])/, "'");
+const plainText = c => String(c).replace(/[\s"]+/g, ' ').trim().replace(/^(?=[=+\-@])/, "'");   // a quote mark would hide what follows it
 function classResults() {
     if (!roster.trim()) return '';
     const { students, bad, sameName } = E.decodeResults(questions, roster);
@@ -312,7 +312,7 @@ function classResults() {
       <section class="block"><h2>Patterns in the class's missed cases</h2><p class="soft">How often a wrong option written to match each bias was chosen, out of the times it was on offer. A guess counts too.</p>${trapList(c.traps.slice(0, 6))}</section>
       <section class="block"><h2>Cases worth discussing</h2><p class="soft">The five with the fewest right answers.</p>${c.hardest.map(({ q, answers: a, share }) => `<details><summary><span>${pct(share)} right: ${esc(q.takeaway)}</span></summary><div><p>${esc(q.text).replace(/\n+/g, '<br>')}</p><div class="bars" style="color:var(--ink)">${E.optionOrder(q).map((o, i) => { const n = a.filter(x => x.option === o.id).length; return `<div><span>${'ABCD'[i]}. ${esc(o.text)}${o.id === q.correctAnswer ? ' <b class="up">(best)</b>' : ''}</span>${bar(n / a.length)}<span class="num">${pct(n / a.length)}</span></div>`; }).join('')}</div></div></details>`).join('')}</section>` : ''}
       <section class="block"><h2>Students</h2><div class="scroll" tabindex="0" role="region" aria-label="Student results"><table><thead><tr>${COLS.map(c => `<th scope="col">${c}</th>`).join('')}</tr></thead><tbody>${students.map(r => `<tr>${rosterRow(r).map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
-      <p class="soft small" style="margin-top:12px">"Too sure by" is how many percentage points results fell short of the confidence claimed (0 means in line, a minus sign means better than claimed). "Winners minus losers sold" is in percentage points too. For one student, differences below about 15 points are often luck. A dash means too little to go on.</p>
+      <p class="soft small" style="margin-top:12px">"Too sure by" is how many percentage points results fell short of the confidence claimed (0 means in line, a minus sign means better than claimed). "Winners minus losers sold" is in percentage points too. For one student, differences below about 15 points are often luck. "Class market" says No if the student opened the trading desk before joining, so their desk value can't be compared. A dash means too little to go on.</p>
       <p style="margin-top:14px"><button class="btn quiet" data-do="copy-table">Copy table for a spreadsheet</button></p></section>
       ${issueView(students)}`;
 }
@@ -437,8 +437,8 @@ const openDesk = (suffix = '') => { state.desk = { seed: (state.className || ran
 const actions = {
     instinct: el => { state.instinct[el.dataset.side] = el.dataset.pick; save(); home(true); },
     'skip-instinct': () => { state.instinct.skipped = true; save(); home(true); },
-    pick: el => {   // no redraw, so the page keeps its place
-        pick = el.dataset.id;
+    pick: (el, e) => {   // no redraw, so the page keeps its place
+        pick = el.dataset.id; lastOnce = e.timeStamp;   // the page scrolls, so a double tap could land on a certainty button
         main.querySelectorAll('.option').forEach(o => o.setAttribute('aria-pressed', o === el));
         main.querySelectorAll('.sure button, #check').forEach(b => { b.disabled = false; });
         document.getElementById('sure-hint')?.remove();
@@ -480,13 +480,13 @@ const actions = {
     sample: () => { roster = sampleClass(); rosterIsSample = true; document.getElementById('roster').value = ''; const box = document.getElementById('class-results'); box.innerHTML = classResults(); box.scrollIntoView(); },
     'reset-ask': () => { document.getElementById('reset-box').innerHTML = '<p>This clears all your answers in this browser. There is no undo.</p><p class="row" style="margin-top:12px"><button class="btn" data-do="reset">Clear everything</button><button class="btn quiet" data-do="reset-no">Keep my progress</button></p>'; },
     'reset-no': () => redraw(),
-    reset: () => { const { className } = state; state = { ...fresh(), className }; pick = shown = reviewId = null; save(); location.hash = '#home'; }
+    reset: () => { const { className, id } = state; state = { ...fresh(), className, id }; pick = shown = reviewId = null; save(); location.hash = '#home'; }
 };
 // These redraw the page, so the second half of a double click would land on whatever comes next.
 let lastOnce = 0;
 const ONCE = new Set(['instinct', 'answer', 'next', 'advance']);
 document.querySelector('.skip').addEventListener('click', e => { e.preventDefault(); main.focus(); });   // the hash belongs to the router
-document.addEventListener('click', e => { const el = e.target.closest('button[data-do]'); if (!el || el.disabled) return; if (ONCE.has(el.dataset.do)) { if (e.detail > 1 && e.timeStamp - lastOnce < 350) return; lastOnce = e.timeStamp; } actions[el.dataset.do]?.(el); });
+document.addEventListener('click', e => { const el = e.target.closest('button[data-do]'); if (!el || el.disabled) return; if (ONCE.has(el.dataset.do)) { if (e.detail > 1 && e.timeStamp - lastOnce < 350) return; lastOnce = e.timeStamp; } actions[el.dataset.do]?.(el, e); });
 document.addEventListener('submit', e => { e.preventDefault(); if (e.target.dataset.do === 'ranges') submitRanges(e.target.dataset.set); });
 document.addEventListener('input', e => {
     const el = e.target, range = el.id.match(/^([ab]\d+)-(lo|hi)$/);

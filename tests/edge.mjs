@@ -28,6 +28,21 @@ const checks = {
         await page.goto(url); await page.locator('.gamble').first().dblclick(); await page.getByText('Now you have to take one').waitFor();
         await page.goto(url + '#desk'); await page.getByRole('button', { name: 'Open the market' }).click(); await page.locator('#advance').dblclick(); await page.getByText('1 of 16').waitFor();
     },
+    async 'a double tap on an answer never sets how sure you are'(page) {
+        await page.emulateMedia({ reducedMotion: 'reduce' }); await page.setViewportSize({ width: 360, height: 560 });
+        await page.goto(url + '#round-1'); const last = page.locator('.option').last(); await last.waitFor();
+        await last.evaluate(el => scrollTo(0, el.getBoundingClientRect().bottom + scrollY - innerHeight));
+        const box = await last.boundingBox(), before = await page.evaluate(() => scrollY);
+        await page.mouse.dblclick(box.x + box.width / 2, box.y + box.height - 40);   // where a certainty button ends up
+        assert.ok(await page.evaluate(() => scrollY) > before, 'the page scrolled under the pointer');
+        assert.equal(await page.locator('#result').count(), 0); await page.locator('.sure button').first().click(); await page.locator('#result').waitFor();
+    },
+    async 'starting over keeps a student one student'(page) {
+        await page.goto(url + '#report'); await page.goto(url + '#round-1'); await page.locator('.option').first().click(); await page.locator('.sure button').first().click(); await page.locator('#result').waitFor();
+        const id = () => page.evaluate(() => JSON.parse(localStorage.bfq2).id), first = await id();
+        await page.goto(url + '#report'); await page.getByRole('button', { name: 'Start over' }).click(); await page.getByRole('button', { name: 'Clear everything' }).click();
+        await page.waitForFunction(() => !Object.keys(JSON.parse(localStorage.bfq2).answers).length); assert.equal(await id(), first);
+    },
     async 'a class name in Thai makes a working link'(page) {
         await page.goto(url + '#teacher'); await page.fill('#new-class', 'การเงิน 301');
         const link = await page.locator('#class-link').textContent(); assert.match(link, /#class-[\w%-]+$/);
@@ -36,7 +51,8 @@ const checks = {
     async 'a desk opened before joining a class is marked as another market'(page) {
         await page.goto(url + '#desk'); await page.getByRole('button', { name: 'Open the market' }).click();
         for (let t = 0; t < 16; t++) await page.locator('#advance').click();
-        await page.goto(url + '#class-fin'); await page.getByText('your market differs').waitFor(); await page.goto(url + '#report');
+        await page.goto(url + '#class-fin'); await page.getByText('your market differs').waitFor();
+        await page.goto(url + '#home'); await page.evaluate(() => { const s = JSON.parse(localStorage.bfq2); s.desk = null; localStorage.bfq2 = JSON.stringify(s); }); await page.reload(); await page.getByText('your market differs').waitFor(); await page.goto(url + '#report');
         const result = E.decodeResults(questions, await page.locator('#code').textContent()).students[0];
         assert.equal(result.desk.sameMarket, false); assert.equal(E.disposition(result.desk.count).verdict, 'never sold');
     },
@@ -44,12 +60,12 @@ const checks = {
         await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
         await page.goto(url + '#teacher'); 
         await page.fill('#roster', code('ann lee', 'a')); await page.fill('#issuer', 'Prof. Sample'); await page.fill('#issue-name', 'Ann Lee');
-        await page.fill('#roster', [code('+HYPERLINK("http://example.com","x")', 'c'), code('ann lee', 'a'), code('Ann Lee', 'b')].join('\n'));
-        assert.equal(await page.inputValue('#issue-name'), 'Ann Lee'); await page.getByText('More than one browser').waitFor(); assert.equal(await page.locator('tbody tr').count(), 3);
+        await page.fill('#roster', [code('+HYPERLINK("http://example.com","x")', 'c'), code('ann lee', 'a'), code('Ann Lee', 'b', { desk: { value: 9500, count: { gainsSold: 1, gainsKept: 5, lossesSold: 1, lossesKept: 9, sales: 2 }, sameMarket: false } }), code('"=1+1"', 'd')].join('\n'));
+        assert.equal(await page.inputValue('#issue-name'), 'Ann Lee'); await page.getByText('More than one browser').waitFor(); assert.equal(await page.locator('tbody tr').count(), 4);
         await page.locator('.cert img[alt="Certificate for Ann Lee"]').waitFor();
         await page.getByRole('button', { name: 'Copy table' }).click(); await page.getByText('Copied').waitFor();
         const cells = (await page.evaluate(() => navigator.clipboard.readText())).split('\n').slice(1).map(r => r.split('\t'));
-        for (const [name, ...rest] of cells) { assert.doesNotMatch(name, /^[=+\-@]/); for (const c of rest) assert.match(c, /^-?[\d.]+%?$|^–$/, c); }
+        for (const [name, ...rest] of cells) { assert.doesNotMatch(name, /^[=+\-@]|"/); for (const c of rest) assert.match(c, /^-?[\d.]+%?$|^(–|Yes|No)$/, c); }
         assert.ok(cells.some(r => +r[3] < 0), 'negative points are numbers');
     },
     async 'browsers without light-dark() still get readable colours'(page) {
