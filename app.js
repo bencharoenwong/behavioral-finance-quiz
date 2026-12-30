@@ -294,17 +294,17 @@ function sizing(focus) {
       <p class="row" style="margin-top:18px"><button class="btn" id="flip" data-do="flip" aria-describedby="last-flip" ${stake ? '' : 'disabled'}>Flip the coin</button></p></div>`, focus);
 }
 function sizingReport(flips, stakes, r, focus) {
-    const heads = flips.slice(0, stakes.length).filter(Boolean).length, gap = r.enough ? Math.round(r.afterLoss - r.afterWin) : 0, first = state.sizingResult;
+    const heads = flips.slice(0, stakes.length).filter(Boolean).length, ended = x => (x < E.COIN.bust ? 'Bust' : cash(x)), first = state.sizingResult;
     show(`<div class="wrap narrow page"><h1>${r.bust ? `You went bust after ${plural(stakes.length, 'flip')}` : `You finished with ${cash(r.value)}`}</h1>
       <p style="margin-top:14px">You staked ${Math.round(r.average)}% of your money on average, and ${heads} of your ${plural(stakes.length, 'flip')} came up heads${r.bust ? '' : ` (${E.COIN.flips * E.COIN.chance} is typical)`}.${r.bust ? ' Every bet was in your favour. The size of the bets did the damage.' : ''}</p>
-      ${Math.abs(gap) >= 5 ? `<p style="margin-top:12px">After tails you staked ${Math.round(r.afterLoss)}% on average, and after heads ${Math.round(r.afterWin)}%. The coin doesn't remember, so the last flip was no reason to change the share you stake.</p>` : ''}
+      ${r.reacted ? `<p style="margin-top:12px">After tails you staked ${Math.round(r.afterLoss)}% on average, and after heads ${Math.round(r.afterWin)}%. The coin doesn't remember, so the last flip was no reason to change the share you stake.</p>` : ''}
       <section class="block"><h2>Same coin, different sizes</h2>
       <p class="soft" style="margin-top:8px">Holding one stake for all ${E.COIN.flips} flips. "Your flips" replays the coin you had. The other columns cover every way the coin could fall: you would beat the middle result about half the time.</p>
       <div class="scroll" tabindex="0" role="region" aria-label="Results by stake"><table class="tight"><thead><tr><th scope="col">Stake</th><th scope="col">Your flips</th><th scope="col">Middle result</th><th scope="col">Lose over half</th></tr></thead>
-        <tbody>${E.COIN.stakes.map(s => { const f = E.fixedStake(s); return `<tr><td>${s}%</td><td>${cash(E.playCoin(flips, Array(E.COIN.flips).fill(s)).value)}</td><td>${cash(f.middle)}</td><td>${f.halved > 0.995 ? 'Over 99%' : f.halved < 0.005 ? 'Under 1%' : pct(f.halved)}</td></tr>`; }).join('')}</tbody></table></div></section>
+        <tbody>${E.COIN.stakes.map(s => { const f = E.fixedStake(s); return `<tr><td>${s}%</td><td>${ended(E.playCoin(flips, Array(E.COIN.flips).fill(s)).value)}</td><td>${ended(f.middle)}</td><td>${f.halved > 0.995 ? 'Over 99%' : f.halved < 0.005 ? 'Under 1%' : pct(f.halved)}</td></tr>`; }).join('')}</tbody></table></div></section>
       <section class="block"><h2>What to remember</h2>
-      <p style="margin-top:10px">The edge never changed. Only the size did. For this coin, staking 20% of your money each time makes it grow fastest in the long run (Kelly, 1956). Staking less gives up some growth for a much smoother ride. Staking much more turns a good bet into a losing one.</p>
-      <p style="margin-top:12px">In a similar game, 28% of 61 finance students and young professionals went bust (Haghani and Dewey, 2016). Theirs allowed any stake, bets on tails and 30 minutes of betting.</p>
+      <p style="margin-top:10px">The edge never changed. Only the size did. For this coin, staking 20% of your money each time makes it grow fastest in the long run (Kelly, 1956). Staking less gives up some growth for a much smoother ride. At about 40% or more your money tends to shrink, even though every bet is a good one.</p>
+      <p style="margin-top:12px">In a similar game, 28% of 61 finance students and young professionals went bust (Haghani and Dewey, 2016). Theirs allowed any stake, bets on tails and 30 minutes of betting, with winnings capped at $250.</p>
       <p style="margin-top:12px">Real trades are harder. Nobody tells you the odds, and it is easy to think you have an edge when you don't. That is a reason to stake less.</p></section>
       ${nextRow('<button class="btn quiet" data-do="coin-again">Play another coin</button>', true)}
       ${first ? '<p class="soft small" style="margin-top:10px">Your report keeps your first result.</p>' : ''}</div>`, focus);
@@ -426,8 +426,8 @@ function teacher(focus) {
         <li><b>Two or three rounds, 20 minutes.</b> Play individually. On average, honest confidence scores best.</li>
         <li><b>Trading desk, 10 minutes.</b> Everyone faces the same six shares.</li>
         <li><b>Debrief, 25 minutes.</b> Paste the codes above. Take the hardest cases first: who chose what, and why did it feel right?</li>
-        <li><b>Optional, 20 minutes.</b> Students who have finished can play the extra round. Everyone gets the same coin, so compare how much they staked with where they ended up.</li>
-        <li><b>A week later, 6 minutes.</b> Set the second range test and compare it with the first. The questions differ, so look at the class median, not at single students.</li></ol>
+        <li><b>A week later, 6 minutes.</b> Set the second range test and compare it with the first. The questions differ, so look at the class median, not at single students.</li>
+        <li><b>Optional, 20 minutes.</b> The extra round opens for students who have finished all eight parts, so leave it until after the second range test. Everyone gets the same coin: compare how much they staked with where they ended up.</li></ol>
         <h2 style="margin-top:28px">What to expect</h2><p>A comparable game with personal feedback cut measured bias by at least 31% straight away and 23% two months later (Morewedge and others, 2015). Evidence that such training changes people's real decisions is still thin (Korteling and others, 2021), so treat this as a start, not a cure.</p>
         <h2 style="margin-top:28px">Before you grade it</h2><p>Codes catch accidental damage, not cheating: a determined student could forge one or replay in a new browser. Use this for participation and discussion, not for exam marks.</p></section></div>`, focus);
 }
@@ -593,7 +593,7 @@ const actions = {
 };
 // These redraw the page, so the second half of a double click would land on whatever comes next.
 let lastOnce = 0;
-const ONCE = new Set(['instinct', 'answer', 'next', 'advance', 'coin-start']);
+const ONCE = new Set(['instinct', 'answer', 'next', 'advance', 'coin-start', 'coin-again', 'flip']);
 document.querySelector('.skip').addEventListener('click', e => { e.preventDefault(); main.focus(); });   // the hash belongs to the router
 document.addEventListener('click', e => { const el = e.target.closest('button[data-do]'); if (!el || el.disabled) return; if (ONCE.has(el.dataset.do)) { if (e.detail > 1 && e.timeStamp - lastOnce < 350) return; lastOnce = e.timeStamp; } actions[el.dataset.do]?.(el, e); });
 document.addEventListener('submit', e => { e.preventDefault(); if (e.target.dataset.do === 'ranges') submitRanges(e.target.dataset.set); });

@@ -77,7 +77,7 @@ async function play(page, tag, answerIndex) {
     await page.goto(url + '#report'); const before = await page.locator('h1 + p').textContent();
     await page.goto(url + '#home'); await look(page, tag + '-12-home-extra'); await page.getByRole('link', { name: 'The sizing game' }).click(); await page.getByRole('button', { name: 'Start' }).click();
     assert.ok(await page.locator('#flip').isDisabled(), 'a flip needs a stake');
-    for (let n = 0; n < 40; n++) { if (n % 4 === 0) await page.click('#stake-' + [10, 20, 40][(n / 4) % 3]); await page.click('#flip'); if (n === 8) await look(page, tag + '-13-sizing'); if (await page.getByText('Same coin, different sizes').count()) break; }
+    for (let n = 0; n < 40; n++) { if (n % 4 === 0) await page.click('#stake-' + [10, 20, 40][(n / 4) % 3]); await page.locator('#flip').press('Enter'); if (n === 8) await look(page, tag + '-13-sizing'); if (await page.getByText('Same coin, different sizes').count()) break; }
     await page.getByText('Same coin, different sizes').waitFor(); await look(page, tag + '-14-sizing-done');
     await page.getByRole('link', { name: 'Next: Thinking like a trader' }).click();
     for (let c = 0; c < 6; c++) { await page.locator('.option').nth(answerIndex(0, c)).click(); await page.locator('.sure button').nth(c % 3).click(); await page.locator('#result').waitFor(); await page.getByRole('button', { name: 'Next', exact: true }).click(); }

@@ -165,12 +165,15 @@ test('sizing game: stakes multiply, the game stops when the money is gone, and t
     const r = E.playCoin([true, false, true], [50, 50, 20]); assert.deepEqual(r.path, [100, 150, 75, 90]); assert.equal(r.average, 40);
     assert.equal(r.afterWin, 50); assert.equal(r.afterLoss, 20); assert.equal(r.over, false);
     const lost = E.playCoin([false], [100]); assert.ok(lost.bust && lost.over);
+    assert.ok(E.playCoin([false, true, true], [100, 60, 60]).value === 0 && E.playCoin([false, false, true], [95, 95, 100]).path.length === 3, 'bust is final');
     const seeds = Array.from({ length: 4000 }, (_, i) => E.makeFlips('s' + i));
     assert.ok(Math.abs(seeds.flat().filter(Boolean).length / 160000 - 0.6) < 0.01);
     for (const stake of [10, 20, 40, 60]) {
         const ends = seeds.map(f => E.playCoin(f, Array(40).fill(stake)).value).sort((x, y) => x - y), exact = E.fixedStake(stake);
-        assert.ok(Math.abs(ends[2000] / exact.middle - 1) < 0.01, `middle at ${stake}%`); assert.ok(Math.abs(ends.filter(x => x < 50).length / 4000 - exact.halved) < 0.03, `halved at ${stake}%`);
+        assert.ok(ends[2000] < 1 ? exact.middle < 1 : Math.abs(ends[2000] / exact.middle - 1) < 0.01, `middle at ${stake}%`); assert.ok(Math.abs(ends.filter(x => x < 50).length / 4000 - exact.halved) < 0.03, `halved at ${stake}%`);
     }
+    const share = plan => seeds.filter(f => E.playCoin(f, f.map(plan)).reacted).length / 4000;
+    assert.ok(share((_, i) => (i < 20 ? 10 : 40)) < 0.1, 'changing size once is not a reaction'); assert.ok(share((_, i, f) => (i && !f[i - 1] ? 40 : 10)) > 0.8, 'doubling up after tails is');
     const best = [5, 10, 15, 20, 25, 30, 40].map(s => [E.fixedStake(s).middle, s]).sort((x, y) => y[0] - x[0])[0]; assert.equal(best[1], 20);
 });
 test('the extra round changes no score, certificate or older code', () => {

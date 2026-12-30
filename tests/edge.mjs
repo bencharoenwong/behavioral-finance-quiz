@@ -74,7 +74,8 @@ const checks = {
     async 'staking everything ends the sizing game, and the first result is kept'(page) {
         await page.goto(url); await page.evaluate(({ ids }) => { const s = JSON.parse(localStorage.bfq2); Object.assign(s, { submitted: { A: true, B: true }, className: 'fin', deskResult: { seed: 'fin', value: 1, count: {} }, answers: Object.fromEntries(ids.map(([id, a]) => [id, { option: a, certainty: 1 }])) }); localStorage.bfq2 = JSON.stringify(s); }, { ids: questions.map(q => [q.id, q.correctAnswer]) });
         await page.goto('about:blank'); await page.goto(url + '#sizing'); await page.getByRole('button', { name: 'Start' }).click();
-        const all = async () => { await page.click('#stake-100'); while (await page.locator('#flip').count()) await page.click('#flip'); await page.getByText('You went bust').waitFor(); };
+        await page.click('#stake-5'); await page.locator('#flip').dblclick(); await page.getByText('2 of 40').waitFor();
+        const all = async () => { await page.click('#stake-100'); while (await page.locator('#flip').count()) await page.locator('#flip').press('Enter'); await page.getByText('You went bust').waitFor(); };
         await all(); const first = await page.evaluate(() => JSON.parse(localStorage.bfq2).sizingResult); assert.equal(first.value, 0); assert.equal(first.flips, 'fin');
         await page.getByRole('button', { name: 'Play another coin' }).click(); assert.ok(await page.locator('#flip').isDisabled()); await all();
         assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.bfq2).sizingResult), first);

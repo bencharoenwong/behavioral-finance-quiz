@@ -179,29 +179,39 @@ export function makeFlips(seed) {
     const random = rng(hash('coin-' + seed));
     return Array.from({ length: COIN.flips }, () => random() < COIN.chance);
 }
-// stakes: percentages of the money held at the time, one per flip played. The game ends early below $1.
+// stakes: percentages of the money held at the time, one per flip. The game ends early below $1, whatever stakes follow.
 export function playCoin(flips, stakes) {
     const path = [COIN.start];
-    for (const [i, stake] of stakes.entries()) path.push(path[i] * (1 + (flips[i] ? stake : -stake) / 100));
-    const value = path.at(-1), average = list => (list.length ? list.reduce((sum, x) => sum + x, 0) / list.length : null);
-    const after = won => stakes.filter((_, i) => i && flips[i - 1] === won);
+    for (const [i, stake] of stakes.entries()) { if (path[i] < COIN.bust) break; path.push(path[i] * (1 + (flips[i] ? stake : -stake) / 100)); }
+    const value = path.at(-1), used = stakes.slice(0, path.length - 1);
+    const mean = list => (list.length ? list.reduce((sum, x) => sum + x, 0) / list.length : null);
+    const spread = list => list.reduce((sum, x) => sum + (x - mean(list)) ** 2, 0) / (list.length - 1) / list.length;
+    const won = used.filter((_, i) => i && flips[i - 1]), lost = used.filter((_, i) => i && !flips[i - 1]);
+    const gap = mean(lost) - mean(won);
     return {
-        path, value, bust: value < COIN.bust, over: value < COIN.bust || stakes.length >= COIN.flips,
-        average: average(stakes), afterWin: average(after(true)), afterLoss: average(after(false)),
-        enough: after(true).length >= 5 && after(false).length >= 5
+        path, value, bust: value < COIN.bust, over: value < COIN.bust || used.length >= COIN.flips,
+        average: mean(used), afterWin: mean(won), afterLoss: mean(lost),
+        // Say the last flip moved the stake only if the gap is sizeable and beyond chance.
+        reacted: won.length >= 5 && lost.length >= 5 && Math.abs(gap) >= 5 && Math.abs(gap) > 1.96 * Math.sqrt(spread(won) + spread(lost))
     };
 }
-// One stake held throughout: the middle result and the chance of losing more than half. Worked out exactly.
+// One stake held throughout: the middle result and the chance of losing more than half, over every way the coin can fall.
 export function fixedStake(stake) {
-    const { chance: p, flips: n, start } = COIN, f = stake / 100;
-    let ways = 1, below = 0, reached = 0, middle = null;
-    for (let heads = 0; heads <= n; heads++) {
-        const odds = ways * p ** heads * (1 - p) ** (n - heads), end = start * (1 + f) ** heads * (1 - f) ** (n - heads);
-        reached += odds; if (middle === null && reached >= 0.5) middle = end;
-        if (end < start / 2) below += odds;
-        ways = ways * (n - heads) / (heads + 1);
+    const { chance, flips, start, bust } = COIN, up = 1 + stake / 100, down = 1 - stake / 100;
+    const ends = [];               // [money, odds] of each way to finish
+    let odds = [1];                // odds[h]: still playing, with h heads so far
+    for (let n = 0; n <= flips; n++) {
+        const next = Array(n + 2).fill(0);
+        odds.forEach((p, heads) => {
+            const money = start * up ** heads * down ** (n - heads);
+            if (money < bust || n === flips) return ends.push([money, p]);
+            next[heads + 1] += p * chance; next[heads] += p * (1 - chance);
+        });
+        odds = next;
     }
-    return { middle, halved: below };
+    ends.sort((x, y) => x[0] - y[0]);
+    let reached = 0; const middle = ends.find(([, p]) => (reached += p) >= 0.5)[0];
+    return { middle, halved: ends.reduce((sum, [money, p]) => sum + (money < start / 2 ? p : 0), 0) };
 }
 
 /* ---------- result codes: how a student hands in work without an account or a server ---------- */
