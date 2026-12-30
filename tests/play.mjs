@@ -38,6 +38,7 @@ async function play(page, tag, answerIndex) {
             if (r === 1 && c === 0) await look(page, tag + '-5-case');
             await page.locator('.sure button').nth((r + c) % 3).click();
             await page.locator('#result').waitFor();
+            assert.ok(await page.evaluate(() => ['#result', '.option'].every(s => { const b = document.querySelector(s).getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight; })), 'the result and your own answer are on screen');
             if (r === 1 && c === 0) await look(page, tag + '-6-feedback');
             if (r === 2 && c === 2) { await page.reload(); continue; }   // progress survives a reload
             await page.getByRole('button', { name: 'Next', exact: true }).click();
@@ -80,9 +81,9 @@ const [a, b] = await Promise.all([
 ]);
 const t = await open(1200, 850, 'light');
 await t.goto(url + '#teacher'); await t.fill('#new-class', 'FIN 301 (Spring)'); assert.match(await t.locator('#class-link').textContent(), /#class-fin-301-spring$/);
-await t.fill('#roster', `Dear teacher, ${a} thanks\n${b.replace('Ann', 'Ann')}\nBFQ2.broken.0000000`);
+await t.fill('#roster', `Dear teacher, ${a} thanks\n${b}\nBFQ2.broken.0000000`);
 await t.getByText('1 code could not be read').waitFor();
-assert.equal(await t.locator('tbody tr').count(), 1); assert.equal(await t.locator('tbody b').count(), 0, 'names are text, not markup');
+assert.equal(await t.locator('tbody tr').count(), 2, 'one name, two playthroughs'); await t.getByText('More than one playthrough').waitFor(); assert.equal(await t.locator('tbody b').count(), 0, 'names are text, not markup');
 await t.fill('#issuer', 'Prof. Sample'); await t.fill('#issue-name', 'Ann'); await t.locator('.cert img').waitFor();
 const all = await Promise.all([t.waitForEvent('download'), t.click('#issue-all')]); assert.equal(all[0].suggestedFilename(), '01-Ann-behavioral-finance.png'); if (shots) await all[0].saveAs(`${shots}/issued.png`);
 await t.getByRole('button', { name: 'Show a sample class' }).click(); assert.equal(await t.locator('tbody tr').count(), 12); await t.locator('.cert img').waitFor(); await look(t, 'teacher');

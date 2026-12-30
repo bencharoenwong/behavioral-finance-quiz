@@ -35,3 +35,12 @@ After the rewrite, one reviewer checked the cases against the literature and ano
 - The trading desk accused too many people. Its first rule put a label on 40 to 57% of simulated players who had no bias. The new rule does so for under 10% in each direction, and still catches over 60% of players who sell winners three times as readily.
 - A perfect score was described as "too modest". Confidence is now compared with a band, and no verdict appears before 20 cases.
 - "The biases that caught you" claimed more than a multiple-choice answer can show. It now reads "Patterns in your missed cases", with a caution.
+
+## What a code review then changed
+
+A later review looked at the code instead of the content. The faults that could have misled a teacher:
+
+- Two students with the same name were merged into one, and an old code could replace a newer one. Codes now carry a random number for each playthrough and the time of the last save.
+- A student who opened the trading desk before joining a class was compared with a class that traded a different market. Codes now name the market, and the teacher page shows it beside each desk value.
+- "7,5" typed where a comma is the decimal mark was read as 75.
+- Names could run as formulas in a spreadsheet, and negative scores pasted as text.

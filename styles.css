@@ -1,6 +1,27 @@
 @font-face{font-family:"Instrument Sans";src:url(fonts/instrument-sans.woff2) format("woff2");font-weight:400 700;font-display:swap}
 
 /* Parallax palette. Green, amber and red mean right, careful and wrong, and always come with words. */
+/* Browsers without light-dark(), such as Safari before 17.5, get the light theme from the first list.
+   Change a colour in both. */
+:root{
+  --bg:hsl(220 15% 98%);
+  --card:#fff;
+  --sunk:hsl(220 12% 94%);
+  --ink:hsl(220 15% 8%);
+  --soft:hsl(220 10% 36%);
+  --line:hsl(220 14% 85%);
+  --slate:hsl(215 20% 25%);
+  --btn:hsl(215 20% 25%);
+  --btn-ink:#fff;
+  --blue:hsl(221 75% 48%);
+  --blue-bg:hsl(221 83% 95%);
+  --good:hsl(152 60% 27%);
+  --good-bg:hsl(152 46% 93%);
+  --warn:hsl(28 95% 32%);
+  --warn-bg:hsl(36 95% 91%);
+  --bad:hsl(0 65% 43%);
+  --bad-bg:hsl(0 65% 95%)}
+@supports (color:light-dark(#fff,#000)){
 :root{color-scheme:light dark;
   --bg:light-dark(hsl(220 15% 98%),hsl(222 47% 8%));
   --card:light-dark(#fff,hsl(220 40% 13%));
@@ -21,11 +42,12 @@
   --bad-bg:light-dark(hsl(0 65% 95%),hsl(0 45% 16%))}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
+}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:17px/1.55 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
 main{flex:1;outline:0}
-h1,h2,h3,p,ul,ol,figure,dl,dd{margin:0;padding:0}
+h1,h2,h3,p,ul,ol,dl,dd{margin:0;padding:0}
 h1{font-size:clamp(30px,5vw,46px);line-height:1.08;letter-spacing:-.02em;text-wrap:balance;outline:0}
 h2{font-size:24px;line-height:1.2;letter-spacing:-.01em;text-wrap:balance}
 h3{font-size:18px;line-height:1.3}
@@ -116,7 +138,10 @@ button.option:hover{border-color:var(--soft)}
 .sure button:hover:enabled{border-color:var(--ink)}
 .sure button:disabled{opacity:.45;cursor:default}
 .sure small{font-size:14px;color:var(--soft);line-height:1.35}
-.result{padding:16px 20px;border-radius:12px;margin-bottom:18px;outline:0}
+.result{padding:16px 20px;border-radius:12px;margin-top:22px;outline:0;scroll-margin-top:12px}
+.result+.options{margin-top:12px}
+.sure,#check{scroll-margin-bottom:16px}
+.others{margin-top:22px}.others .options{margin-top:4px;color:var(--ink)}
 .result strong{font-size:21px;display:block}
 .result.ok{background:var(--good-bg)}.result.no{background:var(--bad-bg)}
 .lesson{margin-top:22px;padding:18px 20px;background:var(--sunk);border-radius:12px}
@@ -133,7 +158,6 @@ section.block{padding-top:36px}
 .bars>div{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr) minmax(64px,auto);gap:4px 14px;align-items:center}
 .track{position:relative;height:16px;border-radius:4px;background:var(--sunk)}
 .track i{position:absolute;inset:0 auto 0 0;border-radius:0 4px 4px 0;background:var(--blue)}
-.track.muted i{background:var(--soft)}
 .track u{position:absolute;top:-4px;bottom:-4px;width:3px;background:var(--ink);border-radius:2px;box-shadow:0 0 0 2px var(--bg)}
 .bars .hint{grid-column:2/-1;font-size:15px;color:var(--soft);margin-top:-2px}
 
@@ -157,6 +181,7 @@ section.block{padding-top:36px}
 .desk-top dd{font-size:21px;font-weight:700;line-height:1.2}
 .shares{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px;margin-top:18px}
 .share{padding:16px 18px;background:var(--card);border:1.5px solid var(--line);border-radius:12px;display:grid;gap:10px}
+.share h2{font-size:18px;letter-spacing:0}
 .share header{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 .share .price{font-size:21px;font-weight:700}
 .share svg{display:block;width:100%;height:76px;overflow:visible}
