@@ -105,7 +105,7 @@ function home(focus) {
     const list = steps(), next = nextStep().id, m = missed().length;
     show(`<section class="hero"><div class="wrap">${hero()}</div></section>
     <div class="wrap page">
-      ${state.className ? `<p class="note">You are in class <b>${esc(state.className)}</b>. ${(state.desk || state.deskResult) && !ownMarket() ? 'You opened the trading desk before joining, so your market differs from the one the class trades.' : 'Everyone in it trades the same market.'}</p>` : ''}
+      ${state.className ? `<p class="note">You are in class <b>${esc(state.className)}</b>. ${myMarket() === undefined || myMarket() === state.className ? 'Everyone in it trades the same market.' : myMarket() ? 'Your trading desk is on a different market from the class, so your teacher will see it marked.' : ''}</p>` : ''}
       <h2 ${state.className ? 'style="margin-top:28px"' : ''}>Your training</h2>
       <p class="soft">About 50 minutes in all. Your place is saved in this browser.${remaining().done ? '' : ' Finish everything to <a href="#certificate">earn a certificate</a>.'}</p>
       <ol class="path">${list.map((s, i) => `<li class="${s.done ? 'done' : s.id === next ? 'next' : ''}"><a href="#${s.id}"><span class="mark" aria-hidden="true">${s.done ? '✓' : i + 1}</span><span><b>${esc(s.title)}</b><small>${s.state || `${s.time} min · ${esc(s.about)}`}</small></span></a></li>`).join('')}</ol>
@@ -259,9 +259,9 @@ function trapList(traps) {
 function certaintyBars(byLevel, who = 'you') {
     return `<div class="bars">${Object.entries(byLevel).map(([n, [right, total]]) => `<div><span><b>${E.CERTAINTY[n].label}</b> <span class="soft">(${E.CERTAINTY[n].hint})</span></span>${bar(total ? right / total : 0, n === '1' ? undefined : E.CERTAINTY[n].from)}<span class="num">${total ? `${right} of ${total}` : 'none'}</span></div>`).join('')}</div><p class="soft small" style="margin-top:12px">Bars show how often ${who} were right. The upright mark is the lowest score that makes that level pay off.</p>`;
 }
-// A desk opened before joining the class ran on another market. Results saved before this was tracked are told apart by the open desk.
-const ownMarket = () => (state.deskResult?.seed ?? state.desk?.seed.replace(/-extra-\d+$/, '')) === state.className;
-const myResult = () => ({ name: state.name.trim(), className: state.className, answers: state.answers, cleared: state.cleared, before: rangeResult('A'), after: rangeResult('B'), desk: state.deskResult && { ...state.deskResult, sameMarket: state.className ? ownMarket() : null }, id: state.id, savedAt: state.savedAt });
+// The market behind the recorded desk result. Null if it was saved before this was tracked and can't be told.
+const myMarket = () => { const { desk, deskResult } = state; return deskResult ? deskResult.seed ?? (desk && !desk.seed.includes('-extra-') ? desk.seed : null) : desk?.seed; };
+const myResult = () => ({ name: state.name.trim(), className: state.className, answers: state.answers, cleared: state.cleared, before: rangeResult('A'), after: rangeResult('B'), desk: state.deskResult && { ...state.deskResult, market: myMarket() }, id: state.id, savedAt: state.savedAt });
 const myCode = () => E.encodeResult(questions, myResult());
 // Players in a class see the hand-in form; everyone else can open it.
 const handIn = form => state.className ? `<section class="block stack"><h2>Hand in your results</h2>${form}</section><div class="folds"></div>`
@@ -279,7 +279,7 @@ function report(focus) {
       <section class="block"><h2>Are you right as often as you are sure?</h2>${certaintyBars(s.byLevel)}${s.calibration === 'less sure' ? '<p style="margin-top:12px">You were right more often than you claimed. That can be modesty, or it can be the −6 putting you off, which is loss aversion at work on you.</p>' : ''}</section>
       <section class="block"><h2>${s.traps.length ? 'Patterns in your missed cases' : 'No missed cases yet'}</h2>${s.traps.length ? TRAP_NOTE + missList(s.traps.slice(0, 5)) : '<p style="margin-top:10px">Every answer so far has been the best one.</p>'}${missed().length && next.id !== 'review' ? `<p style="margin-top:18px"><a class="btn quiet" href="#review">Try again: ${plural(missed().length, 'missed case')}</a></p>` : ''}</section>` : before !== null ? `<p style="margin-top:12px">Range test: ${before} of 10 inside your ranges, aiming for 9.</p>` : ''}
       ${d ? `<section class="block"><h2>${dispositionText(d)[0]}</h2>${d.enough ? winLose(d) : `<p style="margin-top:10px">${dispositionText(d)[1]}</p>`}<p style="margin-top:12px">You finished the trading desk with <b>${usd(state.deskResult.value)}</b>.</p></section>` : ''}
-      ${handIn(`<p>Add your name and send this code to your teacher. It holds your name, class and answers, when you last played, and a random number that tells two students with the same name apart. If your teacher issues certificates, finish the training first and give your name as it should appear.</p>
+      ${handIn(`<p>Add your name and send this code to your teacher. It holds your name, class and answers, when you last played, and a random number that tells apart students with the same name. If your teacher issues certificates, finish the training first and give your name as it should appear.</p>
         <div class="fields"><div><label for="name">Your name</label><input id="name" data-field="name" maxlength="80" autocomplete="off" value="${esc(state.name)}"></div><div><label for="class">Class (if you were given one)</label><input id="class" data-field="className" maxlength="30" autocomplete="off" value="${esc(state.className)}"></div></div>
         <p class="code" id="code">${esc(myCode())}</p><p><button class="btn quiet" data-do="copy-code">Copy code</button></p>`)}
       ${gain && loss ? `<details class="fold"><summary>Your opening choices</summary><div><h2>${opening()[0]}</h2>${opening()[1]}</div></details>` : ''}
@@ -291,9 +291,9 @@ function report(focus) {
 let roster = '', rosterIsSample = false;
 try { roster = sessionStorage.getItem('bfq-roster') || ''; } catch { /* fine without it */ }
 const classLink = c => (/claude/.test(location.hostname) ? PUBLIC_URL : location.origin + location.pathname) + '#class-' + encodeURIComponent(slug(c));
-function rosterRow(r) {
+function rosterRow(r, market) {
     const s = E.summarise(questions, r.answers), d = r.desk && E.disposition(r.desk.count);
-    return [r.name || 'No name', s.done, s.done ? pct(s.accuracy) : '–', s.done ? signed(s.points) : '–', s.done ? signed(Math.round(s.gap * 100)) : '–', r.before ?? '–', r.after ?? '–', d?.enough ? signed(Math.round(d.gap * 100)) : '–', r.desk ? usd(r.desk.value) : '–', r.desk?.sameMarket == null ? '–' : r.desk.sameMarket ? 'Yes' : 'No'];
+    return [r.name || 'No name', s.done, s.done ? pct(s.accuracy) : '–', s.done ? signed(s.points) : '–', s.done ? signed(Math.round(s.gap * 100)) : '–', r.before ?? '–', r.after ?? '–', d?.enough ? signed(Math.round(d.gap * 100)) : '–', r.desk ? usd(r.desk.value) : '–', !market || !r.desk?.market ? '–' : r.desk.market === market ? 'Yes' : 'No'];
 }
 const COLS = ['Student', 'Cases', 'Right', 'Points', 'Too sure by', 'Range test 1', 'Range test 2', 'Winners minus losers sold', 'Desk value', 'Class market'];
 // For spreadsheets: numbers it can add up, and names it can't mistake for a formula.
@@ -303,16 +303,16 @@ function classResults() {
     if (!roster.trim()) return '';
     const { students, bad, sameName } = E.decodeResults(questions, roster);
     const warn = bad.length ? `<p class="error">${plural(bad.length, 'code')} could not be read, probably because part was cut off. Ask for ${bad.length === 1 ? 'it' : 'them'} again: ${bad.map(esc).join(', ')}…</p>` : '';
-    const twins = sameName.length ? `<p class="note" style="margin-top:14px">More than one browser sent a code under the name ${sameName.map(n => `<b>${esc(n)}</b>`).join(', ')}. They are listed separately: check whether they are two students or one who used two devices.</p>` : '';
+    const twins = sameName.length ? `<p class="note" style="margin-top:14px">More than one playthrough was sent under the name ${sameName.map(n => `<b>${esc(n)}</b>`).join(', ')}. They are listed separately: check whether they are two students, or one who started over or used two devices.</p>` : '';
     if (!students.length) return warn || '<p class="error">No codes found. A code starts with BFQ2.</p>';
-    const c = E.summariseClass(questions, students);
+    const c = E.summariseClass(questions, students), market = E.classMarket(students);
     return `${warn}${twins}${rosterIsSample ? '<p class="note" style="margin-top:14px">These are made-up students, to show what a class looks like.</p>' : ''}
       <div class="stats"><div><b class="num">${students.length}</b><span>students</span></div><div><b class="num">${c.done ? pct(c.accuracy) : '–'}</b><span>of case answers right</span></div><div><b class="num">${c.before ?? '–'}${c.after !== null ? ` → ${c.after}` : ''}</b><span>range test median, out of 10</span></div><div><b class="num">${c.judged ? `${c.soldWinners} of ${c.judged}` : '–'}</b><span>clearly sold winners more readily than losers</span></div></div>
       ${c.done ? `<section class="block"><h2>Were they right as often as they were sure?</h2>${certaintyBars(c.byLevel, 'they')}</section>
       <section class="block"><h2>Patterns in the class's missed cases</h2><p class="soft">How often a wrong option written to match each bias was chosen, out of the times it was on offer. A guess counts too.</p>${trapList(c.traps.slice(0, 6))}</section>
       <section class="block"><h2>Cases worth discussing</h2><p class="soft">The five with the fewest right answers.</p>${c.hardest.map(({ q, answers: a, share }) => `<details><summary><span>${pct(share)} right: ${esc(q.takeaway)}</span></summary><div><p>${esc(q.text).replace(/\n+/g, '<br>')}</p><div class="bars" style="color:var(--ink)">${E.optionOrder(q).map((o, i) => { const n = a.filter(x => x.option === o.id).length; return `<div><span>${'ABCD'[i]}. ${esc(o.text)}${o.id === q.correctAnswer ? ' <b class="up">(best)</b>' : ''}</span>${bar(n / a.length)}<span class="num">${pct(n / a.length)}</span></div>`; }).join('')}</div></div></details>`).join('')}</section>` : ''}
-      <section class="block"><h2>Students</h2><div class="scroll" tabindex="0" role="region" aria-label="Student results"><table><thead><tr>${COLS.map(c => `<th scope="col">${c}</th>`).join('')}</tr></thead><tbody>${students.map(r => `<tr>${rosterRow(r).map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
-      <p class="soft small" style="margin-top:12px">"Too sure by" is how many percentage points results fell short of the confidence claimed (0 means in line, a minus sign means better than claimed). "Winners minus losers sold" is in percentage points too. For one student, differences below about 15 points are often luck. "Class market" says No if the student opened the trading desk before joining, so their desk value can't be compared. A dash means too little to go on.</p>
+      <section class="block"><h2>Students</h2><div class="scroll" tabindex="0" role="region" aria-label="Student results"><table><thead><tr>${COLS.map(c => `<th scope="col">${c}</th>`).join('')}</tr></thead><tbody>${students.map(r => `<tr>${rosterRow(r, market).map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+      <p class="soft small" style="margin-top:12px">"Too sure by" is how many percentage points results fell short of the confidence claimed (0 means in line, a minus sign means better than claimed). "Winners minus losers sold" is in percentage points too. For one student, differences below about 15 points are often luck. "Class market" says No if the student traded a different market from most of these students, so their desk value can't be compared. That happens when they open the desk before using your link. A dash means too little to go on.</p>
       <p style="margin-top:14px"><button class="btn quiet" data-do="copy-table">Copy table for a spreadsheet</button></p></section>
       ${issueView(students)}`;
 }
@@ -476,11 +476,11 @@ const actions = {
     'issue-link': el => state.issuer.trim() && issueDate ? copy(C.linkedIn({ issuer: state.issuer.trim(), date: issueDate }, PUBLIC_URL), el) : document.getElementById('issuer').focus(),
     'copy-code': el => copy(myCode(), el),
     'copy-link': el => copy(document.getElementById('class-link').textContent, el),
-    'copy-table': el => copy([COLS, ...E.decodeResults(questions, roster).students.map(r => rosterRow(r).map((c, i) => (i ? plainNumber(c) : plainText(c))))].map(r => r.join('\t')).join('\n'), el),
+    'copy-table': el => { const pasted = E.decodeResults(questions, roster).students; return copy([COLS, ...pasted.map(r => rosterRow(r, E.classMarket(pasted)).map((c, i) => (i ? plainNumber(c) : plainText(c))))].map(r => r.join('\t')).join('\n'), el); },
     sample: () => { roster = sampleClass(); rosterIsSample = true; document.getElementById('roster').value = ''; const box = document.getElementById('class-results'); box.innerHTML = classResults(); box.scrollIntoView(); },
     'reset-ask': () => { document.getElementById('reset-box').innerHTML = '<p>This clears all your answers in this browser. There is no undo.</p><p class="row" style="margin-top:12px"><button class="btn" data-do="reset">Clear everything</button><button class="btn quiet" data-do="reset-no">Keep my progress</button></p>'; },
     'reset-no': () => redraw(),
-    reset: () => { const { className, id } = state; state = { ...fresh(), className, id }; pick = shown = reviewId = null; save(); location.hash = '#home'; }
+    reset: () => { const { className } = state; state = { ...fresh(), className }; pick = shown = reviewId = null; save(); location.hash = '#home'; }
 };
 // These redraw the page, so the second half of a double click would land on whatever comes next.
 let lastOnce = 0;

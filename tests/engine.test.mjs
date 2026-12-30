@@ -120,7 +120,7 @@ test('the disposition measure follows Odean, and never judges on thin evidence',
     const d = E.disposition({ gainsSold: 6, gainsKept: 4, lossesSold: 2, lossesKept: 8 });
     assert.ok(Math.abs(d.gap - 0.4) < 1e-9);
 });
-const sample = (name, option) => ({ name, className: 'fin301', cleared: {}, before: 4, after: 8, answers: { [questions[0].id]: { option, certainty: 2 } }, desk: { value: 10500, count: { gainsSold: 3, gainsKept: 4, lossesSold: 1, lossesKept: 6, sales: 4 }, sameMarket: true }, id: 'abc', savedAt: 100 });
+const sample = (name, option) => ({ name, className: 'fin301', cleared: {}, before: 4, after: 8, answers: { [questions[0].id]: { option, certainty: 2 } }, desk: { value: 10500, count: { gainsSold: 3, gainsKept: 4, lossesSold: 1, lossesKept: 6, sales: 4 }, market: 'fin301' }, id: 'abc', savedAt: 100 });
 test('result codes survive a round trip, line wrapping, surrounding text and non-Latin names', () => {
     const code = E.encodeResult(questions, sample('สมชาย Ng', 'a'));
     const wrapped = 'Hi, my code is ' + code.replace(/(.{40})/g, '$1\r\n> ') + '\nThanks!';
@@ -160,6 +160,10 @@ test('desk buttons buy one lot or the cash left, sell half, sell all, or do noth
     const spent = { t: 0, s: 1, side: 'buy', shares: 36 };
     assert.equal(o([spent], 'buy').shares, 2, '$400 left'); assert.equal(o([{ ...spent, shares: 40 }], 'buy'), null);
     assert.equal(o([{ t: 1, s: 0, side: 'sell', shares: 10 }], 'all'), null);
+});
+test('the class market is the one at least two students share', () => {
+    const on = market => ({ desk: { market } });
+    assert.equal(E.classMarket([on('own'), on('fin'), on('fin'), on(null), { desk: null }]), 'fin'); assert.equal(E.classMarket([on('own'), on('fin')]), null);
 });
 test('class totals add up', () => {
     const [q, q2] = questions, r = (option, before, gainsSold) => ({ answers: { [q.id]: { option, certainty: 3 }, [q2.id]: { option: q2.correctAnswer, certainty: 1 } }, before, after: null, desk: { count: { gainsSold, gainsKept: 10 - gainsSold, lossesSold: 1, lossesKept: 9 } } });

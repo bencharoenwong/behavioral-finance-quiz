@@ -195,7 +195,7 @@ export function encodeResult(questions, result) {
     // One pair of characters per question, in file order: option then certainty, or "--".
     const cases = questions.map(q => { const a = result.answers[q.id]; return a ? a.option + a.certainty : '--'; }).join('');
     const body = toBase64(JSON.stringify([result.name, result.className, cases, result.before, result.after,
-        result.desk ? [result.desk.value, result.desk.count.gainsSold, result.desk.count.gainsKept, result.desk.count.lossesSold, result.desk.count.lossesKept, result.desk.count.sales ?? null, result.desk.sameMarket ?? null] : null,
+        result.desk ? [result.desk.value, result.desk.count.gainsSold, result.desk.count.gainsKept, result.desk.count.lossesSold, result.desk.count.lossesKept, result.desk.count.sales ?? null, result.desk.market ?? null] : null,
         questions.map(q => (result.cleared?.[q.id] ? 1 : 0)).join(''), result.id, result.savedAt]));
     return `BFQ2.${body}.${check(body)}`;
 }
@@ -218,24 +218,30 @@ export function decodeResults(questions, text) {
                 name: String(name ?? '').slice(0, 80), className: String(className ?? '').slice(0, 40), answers, cleared,
                 before: n(before), after: n(after), id: String(id ?? '').slice(0, 12), savedAt: n(savedAt) ?? 0,
                 desk: Array.isArray(desk) && desk.length >= 5 && desk.slice(0, 5).every(Number.isFinite)
-                    ? { value: desk[0], count: { gainsSold: desk[1], gainsKept: desk[2], lossesSold: desk[3], lossesKept: desk[4], sales: n(desk[5]) ?? undefined }, sameMarket: typeof desk[6] === 'boolean' ? desk[6] : null } : null
+                    ? { value: desk[0], count: { gainsSold: desk[1], gainsKept: desk[2], lossesSold: desk[3], lossesKept: desk[4], sales: n(desk[5]) ?? undefined }, market: typeof desk[6] === 'string' ? desk[6].slice(0, 60) : null } : null
             });
         } catch { bad.push(chunk.slice(0, 24)); }
     }
     // A student who hands in twice counts once, by the latest save and not the order pasted. The id is random
-    // and belongs to one browser, so two students with the same name stay two students.
-    const latest = new Map(), browsers = new Map();
+    // and new for each playthrough, so nobody who shares a name is dropped, and a replay never hides a first attempt.
+    const latest = new Map(), plays = new Map();
     good.forEach((r, i) => {
         const name = r.name.trim().toLowerCase(), key = name || r.id ? `${r.id} ${name}` : 'unnamed-' + i, seen = latest.get(key);
         if (!seen || r.savedAt >= seen.savedAt) latest.set(key, { ...r, key });
-        if (name) browsers.set(name, (browsers.get(name) ?? new Set()).add(r.id));
+        if (name) plays.set(name, (plays.get(name) ?? new Set()).add(r.id));
     });
     const students = [...latest.values()];
-    return { students, bad, sameName: students.filter((r, i) => browsers.get(r.name.trim().toLowerCase())?.size > 1 && students.findIndex(x => x.name.trim().toLowerCase() === r.name.trim().toLowerCase()) === i).map(r => r.name.trim()) };
+    return { students, bad, sameName: students.filter((r, i) => plays.get(r.name.trim().toLowerCase())?.size > 1 && students.findIndex(x => x.name.trim().toLowerCase() === r.name.trim().toLowerCase()) === i).map(r => r.name.trim()) };
 }
 
 /* ---------- a whole class ---------- */
 const median = list => { const a = [...list].sort((x, y) => x - y), h = a.length >> 1; return a.length ? (a.length % 2 ? a[h] : (a[h - 1] + a[h]) / 2) : null; };
+// The market most of these students traded, if at least two did. Desk values compare only within one market.
+export function classMarket(students) {
+    const n = {}; for (const r of students) if (r.desk?.market) n[r.desk.market] = (n[r.desk.market] ?? 0) + 1;
+    const [name, count] = Object.entries(n).sort((x, y) => y[1] - x[1])[0] ?? [];
+    return count > 1 ? name : null;
+}
 export function summariseClass(questions, students) {
     const traps = {}, byLevel = { 1: [0, 0], 2: [0, 0], 3: [0, 0] };
     const add = (into, key, [n, total]) => { const x = into[key] ??= [0, 0]; x[0] += n; x[1] += total; };
