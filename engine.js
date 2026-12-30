@@ -236,12 +236,6 @@ export function decodeResults(questions, text) {
 
 /* ---------- a whole class ---------- */
 const median = list => { const a = [...list].sort((x, y) => x - y), h = a.length >> 1; return a.length ? (a.length % 2 ? a[h] : (a[h - 1] + a[h]) / 2) : null; };
-// The market most of these students traded, if at least two did. Desk values compare only within one market.
-export function classMarket(students) {
-    const n = {}; for (const r of students) if (r.desk?.market) n[r.desk.market] = (n[r.desk.market] ?? 0) + 1;
-    const [name, count] = Object.entries(n).sort((x, y) => y[1] - x[1])[0] ?? [];
-    return count > 1 ? name : null;
-}
 export function summariseClass(questions, students) {
     const traps = {}, byLevel = { 1: [0, 0], 2: [0, 0], 3: [0, 0] };
     const add = (into, key, [n, total]) => { const x = into[key] ??= [0, 0]; x[0] += n; x[1] += total; };

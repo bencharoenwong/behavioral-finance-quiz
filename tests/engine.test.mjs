@@ -161,10 +161,6 @@ test('desk buttons buy one lot or the cash left, sell half, sell all, or do noth
     assert.equal(o([spent], 'buy').shares, 2, '$400 left'); assert.equal(o([{ ...spent, shares: 40 }], 'buy'), null);
     assert.equal(o([{ t: 1, s: 0, side: 'sell', shares: 10 }], 'all'), null);
 });
-test('the class market is the one at least two students share', () => {
-    const on = market => ({ desk: { market } });
-    assert.equal(E.classMarket([on('own'), on('fin'), on('fin'), on(null), { desk: null }]), 'fin'); assert.equal(E.classMarket([on('own'), on('fin')]), null);
-});
 test('class totals add up', () => {
     const [q, q2] = questions, r = (option, before, gainsSold) => ({ answers: { [q.id]: { option, certainty: 3 }, [q2.id]: { option: q2.correctAnswer, certainty: 1 } }, before, after: null, desk: { count: { gainsSold, gainsKept: 10 - gainsSold, lossesSold: 1, lossesKept: 9 } } });
     const wrong = q.options.find(o => o.id !== q.correctAnswer).id, c = E.summariseClass(questions, [r(q.correctAnswer, 3, 9), r(wrong, 6, 1), r(wrong, null, 1)]);

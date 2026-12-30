@@ -68,8 +68,8 @@ const checks = {
         await page.locator('.cert img[alt="Certificate for Ann Lee"]').waitFor();
         await page.getByRole('button', { name: 'Copy table' }).click(); await page.getByText('Copied').waitFor();
         const cells = (await page.evaluate(() => navigator.clipboard.readText())).split('\n').slice(1).map(r => r.split('\t'));
-        for (const [name, ...rest] of cells) { assert.doesNotMatch(name, /^[=+\-@]|"/); for (const c of rest) assert.match(c, /^-?[\d.]+%?$|^(–|Yes|No)$/, c); }
-        assert.ok(cells.some(r => +r[3] < 0), 'negative points are numbers'); assert.deepEqual(cells.map(r => r.at(-1)).sort(), ['No', 'Yes', 'Yes', 'Yes']);
+        for (const [name, ...rest] of cells) { assert.doesNotMatch(name, /^[=+\-@]|"/); for (const c of rest.slice(0, -1)) assert.match(c, /^-?[\d.]+%?$|^–$/, c); }
+        assert.ok(cells.some(r => +r[3] < 0), 'negative points are numbers'); assert.deepEqual(cells.map(r => r.at(-1)).sort(), ['fin', 'fin', 'fin', 'own']);
     },
     async 'browsers without light-dark() still get readable colours'(page) {
         await page.route('**/styles.css*', async r => { const res = await r.fetch(); await r.fulfill({ response: res, body: (await res.text()).replaceAll('light-dark(', 'no-such-thing(') }); });
