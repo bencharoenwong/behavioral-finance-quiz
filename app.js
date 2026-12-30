@@ -1,10 +1,11 @@
-import * as E from './engine.js?v=5';
-import * as C from './certificate.js?v=5';
+import * as E from './engine.js?v=6';
+import * as C from './certificate.js?v=6';
 
 const PUBLIC_URL = 'https://bencharoenwong.github.io/behavioral-finance-quiz/';
 const KEY = 'bfq2';
 const main = document.getElementById('main');
-const fresh = () => ({ instinct: {}, answers: {}, cleared: {}, ranges: {}, submitted: {}, desk: null, deskResult: null, markets: 0, name: '', className: '', completedOn: '', issuer: '', course: '' });
+const randomId = () => Math.random().toString(36).slice(2, 10);
+const fresh = () => ({ id: randomId(), savedAt: 0, instinct: {}, answers: {}, cleared: {}, ranges: {}, submitted: {}, desk: null, deskResult: null, markets: 0, name: '', className: '', completedOn: '', issuer: '', course: '' });
 let quiz, questions, state = fresh();
 let pick = null, shown = null, reviewId = null;   // the option picked, and the case whose feedback is on screen
 
@@ -14,9 +15,10 @@ const pct = x => Math.round(x * 100) + '%';
 const usd = x => '$' + Math.round(x).toLocaleString('en-US');
 const signed = x => (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x);
 const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
-const slug = s => s.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30).replace(/-+$/, '');
+const slug = s => [...s.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, '-').replace(/^-+/, '')].slice(0, 30).join('').replace(/-+$/, '');
 const bias = id => quiz.concepts[id];
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* private browsing: play on without saving */ } };
+const save = () => { state.savedAt = Math.floor(Date.now() / 1000); try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* private browsing: play on without saving */ } };
+const load = () => { try { state = { ...fresh(), ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { /* unreadable save: start clean */ } if (!state.savedAt) save(); };   // keep the new id
 const bar = (share, target) => `<span class="track"><i style="width:${Math.max(0, Math.min(1, share)) * 100}%"></i>${target === undefined ? '' : `<u style="left:calc(${target * 100}% - 1.5px)"></u>`}</span>`;
 
 function show(html, focus = true) {
@@ -60,11 +62,11 @@ function hero() {
 }
 // Once training is under way, the first screen is where you are and what comes next.
 function progressHero() {
-    const list = steps(), done = list.filter(s => s.done).length, next = nextStep(), left = E.remaining(questions, myResult());
+    const list = steps(), done = list.filter(s => s.done).length, next = nextStep(), left = remaining();
     const button = (id, text, quiet) => `<a class="btn ${quiet ? 'quiet' : ''}" href="#${id}">${esc(text)}</a>`;
     if (left.done) return `<h1>You have finished the training</h1><p class="row">${button('certificate', 'Get your certificate')}${button('report', 'See your report', true)}</p>`;
-    if (done === list.length) return `<h1>All ${done} parts done</h1><p>Get ${plural(left.missed, 'missed case')} right to earn your certificate. Best left for a day or more, so that you recall the reason and not the answer.</p><p class="row">${button('review', 'Try again: ' + plural(left.missed, 'missed case'))}${button('report', 'See your report', true)}</p>`;
-    return `<h1>${done} of ${list.length} parts done</h1><p class="row">${button(next.id, 'Continue: ' + next.title)}</p>`;
+    if (done === list.length) return `<h1>All ${done} parts done</h1><p>Get ${plural(left.missed, 'missed case')} right to earn your certificate. Best left for a day or more, so that you recall the reason and not the answer.</p><p class="row">${button('review', `${next.verb}: ${next.title}`)}${button('report', 'See your report', true)}</p>`;
+    return `<h1>${done} of ${list.length} parts done</h1><p class="row">${button(next.id, `${next.verb}: ${next.title}`)}</p>`;
 }
 function opening() {
     const { gain, loss } = state.instinct;
@@ -80,24 +82,32 @@ function opening() {
       <p class="small">Kahneman and Tversky (1979): 95 people, imaginary stakes in Israeli pounds, when 3,000 was about a month's family income.</p>`];
 }
 function steps() {
-    const list = [{ id: 'before', title: 'Range test', about: 'Ten market facts. How wide is your 90% sure?', time: 6, done: !!state.submitted.A, state: state.submitted.A && `${E.rangeScore(quiz.rangeTests.A, state.ranges)} of 10 in range` }];
+    const list = [{ id: 'before', title: 'Range test', about: 'Ten market facts. How wide is your 90% sure?', time: 6, done: !!state.submitted.A, state: state.submitted.A && `${rangeResult('A')} of 10 in range` }];
     quiz.modules.forEach((m, i) => {
         const s = E.summarise(m.questions, state.answers);
         list.push({ id: `round-${i + 1}`, title: m.title, about: `${m.description}.`, time: 6, done: s.done === m.questions.length, state: s.done && (s.done < m.questions.length ? `${s.done} of ${m.questions.length} answered` : `${s.right} of ${s.done} right, ${signed(s.points)} points`) });
     });
     list.push({ id: 'desk', title: 'Trading desk', about: 'Run a portfolio for 16 quarters and see what your trades reveal.', time: 8, done: !!state.deskResult, state: state.deskResult ? `Finished with ${usd(state.deskResult.value)}` : state.desk && `Quarter ${state.desk.t} of ${E.MARKET.quarters}` });
-    list.push({ id: 'after', title: 'Range test again', about: 'Ten new facts. Are your ranges closer to 90% this time?', time: 6, done: !!state.submitted.B, state: state.submitted.B && `${E.rangeScore(quiz.rangeTests.B, state.ranges)} of 10 in range` });
+    list.push({ id: 'after', title: 'Range test again', about: 'Ten new facts. Are your ranges closer to 90% this time?', time: 6, done: !!state.submitted.B, state: state.submitted.B && `${rangeResult('B')} of 10 in range` });
     return list;
 }
-const nextStep = () => steps().find(s => !s.done) || { id: 'report', title: 'your report' };
-const missed = () => questions.filter(q => state.answers[q.id] && state.answers[q.id].option !== q.correctAnswer && !state.cleared[q.id]);
+// The one next useful thing. Every screen's main button comes from here.
+function nextStep() {
+    const step = steps().find(s => !s.done), n = missed().length;
+    if (step) return { id: step.id, verb: 'Continue', title: step.title };
+    return n ? { id: 'review', verb: 'Try again', title: plural(n, 'missed case') } : { id: 'certificate', verb: 'Next', title: 'your certificate' };
+}
+const nextRow = (other = '<a class="btn quiet" href="#home">All training</a>') => { const next = nextStep(); return `<p class="row" style="margin-top:26px"><a class="btn" href="#${next.id}">${next.verb === 'Continue' ? 'Next' : next.verb}: ${esc(next.title)}</a>${other}</p>`; };
+const missed = () => E.missedCases(questions, state);
+const remaining = () => E.remaining(questions, myResult());
+const rangeResult = set => (state.submitted[set] ? E.rangeScore(quiz.rangeTests[set], state.ranges) : null);
 function home(focus) {
     const list = steps(), next = nextStep().id, m = missed().length;
     show(`<section class="hero"><div class="wrap">${hero()}</div></section>
     <div class="wrap page">
-      ${state.className ? `<p class="note">You are in class <b>${esc(state.className)}</b>. Everyone in it trades the same market.</p>` : ''}
+      ${state.className ? `<p class="note">You are in class <b>${esc(state.className)}</b>. ${state.desk && !ownMarket() ? 'You opened the trading desk before joining, so your market differs from the one the class trades.' : 'Everyone in it trades the same market.'}</p>` : ''}
       <h2 ${state.className ? 'style="margin-top:28px"' : ''}>Your training</h2>
-      <p class="soft">About 50 minutes in all. Your place is saved in this browser.${E.remaining(questions, myResult()).done ? '' : ' Finish everything to <a href="#certificate">earn a certificate</a>.'}</p>
+      <p class="soft">About 50 minutes in all. Your place is saved in this browser.${remaining().done ? '' : ' Finish everything to <a href="#certificate">earn a certificate</a>.'}</p>
       <ol class="path">${list.map((s, i) => `<li class="${s.done ? 'done' : s.id === next ? 'next' : ''}"><a href="#${s.id}"><span class="mark" aria-hidden="true">${s.done ? '✓' : i + 1}</span><span><b>${esc(s.title)}</b><small>${s.state || `${s.time} min · ${esc(s.about)}`}</small></span></a></li>`).join('')}</ol>
       ${m && list.some(s => !s.done) ? `<p class="row" style="margin-top:20px"><a class="btn quiet" href="#review">Try again: ${plural(m, 'missed case')}</a><span class="soft small">Best left for a day or more, so that you recall the reason and not the answer.</span></p>` : ''}
     </div>`, focus);
@@ -135,33 +145,32 @@ function round(n, focus) {
     if (!m) return home();
     const q = m.questions.find(x => x.id === shown) || m.questions.find(x => !state.answers[x.id]);
     if (q) return show(caseView(q, { heading: `${m.title}: case ${m.questions.indexOf(q) + 1} of ${m.questions.length}`, progress: progressBar(m.questions, q.id) }), focus);
-    const s = E.summarise(m.questions, state.answers), next = nextStep();
+    const s = E.summarise(m.questions, state.answers);
     show(`<div class="wrap narrow page"><h1>${esc(m.title)}: ${s.right} of ${s.done} right</h1>
-      <div class="stats"><div><b class="num">${signed(s.points)}</b><span>points, out of a possible 18</span></div>
+      <div class="stats"><div><b class="num">${signed(s.points)}</b><span>points, out of a possible ${E.maxPoints(m.questions)}</span></div>
       <div><b class="num">${pct(s.accuracy)}</b><span>right</span></div>
       </div>${certaintyBars(s.byLevel)}
       <p class="soft" style="margin-top:10px">Six cases are too few to judge how well your confidence matches your results. Your report adds all the rounds together.</p>
       <section class="block"><h2>What to remember</h2>${m.questions.map(x => { const ok = state.answers[x.id].option === x.correctAnswer; return `<details><summary><span>${ok ? '<span class="verdict ok">Right.</span>' : '<span class="verdict no">Missed.</span>'} ${esc(x.takeaway)}</span></summary><div><p>${esc(x.text).replace(/\n+/g, '<br>')}</p><p><b>Best answer: ${esc(x.options.find(o => o.id === x.correctAnswer).text)}.</b> ${esc(x.options.find(o => o.id === x.correctAnswer).feedback)}</p></div></details>`; }).join('')}</section>
-      <p class="row" style="margin-top:26px"><a class="btn" href="#${next.id}">Next: ${esc(next.title)}</a><a class="btn quiet" href="#home">All training</a></p></div>`, focus);
+      ${nextRow()}</div>`, focus);
 }
 function review(focus) {
     const left = missed(), q = questions.find(x => x.id === reviewId) || left[0];
-    if (!q) return show(`<div class="wrap narrow page stack"><h1>No missed cases left</h1><p>Cases you get wrong come back here until you get them right. Practice here doesn't change your score.</p><p class="row">${E.remaining(questions, myResult()).done ? '<a class="btn" href="#certificate">Get your certificate</a>' : ''}<a class="btn quiet" href="#home">Back to training</a></p></div>`, focus);
+    if (!q) return show(`<div class="wrap narrow page stack"><h1>No missed cases left</h1><p>Cases you get wrong come back here until you get them right. Practice here doesn't change your score.</p><p class="row">${remaining().done ? '<a class="btn" href="#certificate">Get your certificate</a>' : ''}<a class="btn quiet" href="#home">Back to training</a></p></div>`, focus);
     reviewId = q.id;
     show(caseView(q, { heading: `Second look: ${plural(left.length, 'case')} to clear`, progress: '', review: true }), focus);
 }
 
 /* ---------- range tests ---------- */
-const number = text => { const t = String(text ?? '').replace(/[,\s$%]/g, '').replace('−', '-'); return t !== '' && Number.isFinite(+t) ? +t : null; };
 function ranges(set, focus, error) {
     const items = quiz.rangeTests[set], first = set === 'A';
     if (state.submitted[set]) {
-        const hits = E.rangeScore(items, state.ranges), before = E.rangeScore(quiz.rangeTests.A, state.ranges), next = nextStep();
+        const hits = rangeResult(set), before = rangeResult('A');
         return show(`<div class="wrap narrow page"><h1>${hits} of 10 answers fell inside your ranges</h1>
           <p style="margin-top:14px">${hits >= 9 ? 'That is what well-judged 90% ranges should do. Very wide ranges would do it too, so aim for wide enough but no wider.' : hits >= 7 ? 'Truly 90% sure ranges catch nine on average, and seven or eight is within luck of that. If anything, lean wider.' : 'Truly 90% sure ranges catch nine on average, and would do this badly only about 1 time in 80. So yours were almost certainly too narrow. Psychologists call this overprecision.'}${!first && before !== null ? ` You caught ${before} the first time. The questions differ, so a change of two or three can be luck.` : ''}</p>
           ${hits < 9 ? '<p class="soft small" style="margin-top:10px">You are in good company. Finance chiefs gave ranges for the S&amp;P 500 that they were 80% sure of, and the result landed inside only 36% of the time (Ben-David, Graham and Harvey, 2013).</p>' : ''}
           <ol class="ranges">${items.map(it => { const [lo, hi] = state.ranges[it.id], ok = E.rangeHit(it, [lo, hi]); const a = Math.min(lo, it.answer), b = Math.max(hi, it.answer), pad = (b - a) * 0.08 || 1, x = v => ((v - a + pad) / (b - a + 2 * pad)) * 100; return `<li><h2>${esc(it.text)}</h2><div class="scale" role="img" aria-label="Your range ${lo} to ${hi}; the answer is ${it.answer}"><i style="left:${x(lo)}%;width:${x(hi) - x(lo)}%"></i><u style="left:${x(it.answer)}%"></u></div><p><span class="verdict ${ok ? 'ok' : 'no'}">${ok ? 'Inside.' : 'Outside.'}</span> The answer is <b>${it.answer.toLocaleString('en-US')}${it.unit === '%' ? '%' : ' ' + esc(it.unit)}</b>. You said ${lo.toLocaleString('en-US')} to ${hi.toLocaleString('en-US')}.</p><p class="soft small">${esc(it.explain)} Source: ${esc(it.source)}.</p></li>`; }).join('')}</ol>
-          <p class="row" style="margin-top:26px"><a class="btn" href="#${next.id}">Next: ${esc(next.title)}</a><a class="btn quiet" href="#home">All training</a></p></div>`, focus);
+          ${nextRow()}</div>`, focus);
     }
     show(`<div class="wrap narrow page"><h1>${first ? 'How sure is 90% sure?' : 'Range test, second time'}</h1>
       <p style="margin-top:14px">For each question, give a low and a high number so that you are <b>90% sure the answer lies between them</b>. You aren't expected to know the answers, so don't look them up. If you have no idea, go very wide. The aim is to be right nine times out of ten.</p>
@@ -171,12 +180,12 @@ function ranges(set, focus, error) {
       <p style="margin-top:10px"><button class="btn">See how you did</button></p></form></div>`, focus);
 }
 function submitRanges(set) {
-    const bad = quiz.rangeTests[set].filter(it => { const [lo, hi] = (state.ranges[it.id] || []).map(number); return lo == null || hi == null || lo > hi; }).map(it => it.id);
+    const bad = quiz.rangeTests[set].filter(it => { const [lo, hi] = (state.ranges[it.id] || []).map(E.parseNumber); return lo == null || hi == null || lo > hi; }).map(it => it.id);
     if (bad.length) {
         ranges(set, false, { ids: bad, message: `${plural(bad.length, 'question')} still ${bad.length === 1 ? 'needs' : 'need'} a low and a high number, with the low one first.` });
         return document.getElementById(bad[0] + '-lo').focus();
     }
-    quiz.rangeTests[set].forEach(it => { state.ranges[it.id] = state.ranges[it.id].map(number); });
+    quiz.rangeTests[set].forEach(it => { state.ranges[it.id] = state.ranges[it.id].map(E.parseNumber); });
     state.submitted[set] = true; save(); ranges(set, true);
 }
 
@@ -194,7 +203,7 @@ function spark(prices, cost, label) {
 const arrows = prices => prices.slice(1).map((p, i) => (p > prices[i] ? '▲' : '▽')).join('');
 function desk(focus) {
     if (!state.desk) return show(`<div class="wrap narrow page stack"><h1>Trading desk</h1>
-      <p>You run a $10,000 portfolio: $1,000 in each of six shares, and $4,000 in cash. You have 16 quarters to grow it.</p>
+      <p>You run a ${usd(E.replay(E.makeMarket('rules'), [], 0).value)} portfolio: ${usd(E.MARKET.startShares * E.MARKET.startPrice)} in each of six shares, and ${usd(E.MARKET.startCash)} in cash. You have ${E.MARKET.quarters} quarters to grow it.</p>
       <h2>The rules of this market</h2>
       <ul style="padding-left:20px"><li>Each share has a <b>fixed</b> chance of rising each quarter. One has a 70% chance, one 60%, two 50%, one 40% and one 30%.</li>
       <li>You aren't told which is which, and the chances never change.</li>
@@ -214,13 +223,8 @@ function desk(focus) {
           ${spark(p, held ? r.cost[s] : null, `${name}: rose in ${ups} of ${t} quarters, now $${now.toFixed(2)}`)}
           <p class="steps" aria-hidden="true">${arrows(p)}</p>
           <p class="small">${held ? `You hold <b>${usd(r.shares[s] * now)}</b>${Math.abs(gain) < 0.0005 ? ', level with what you paid' : `, <span class="${gain > 0 ? 'up' : 'down'}">${gain > 0 ? 'up' : 'down'} ${(Math.abs(gain) * 100).toFixed(1)}%</span> on what you paid`}` : '<span class="soft">You hold none</span>'}</p>
-          <div class="acts"><button id="buy-${s}" data-do="trade" data-side="buy" data-s="${s}" ${r.cash < 1 ? 'disabled' : ''} aria-label="Buy ${usd(Math.min(1000, r.cash))} of ${name}">Buy ${usd(Math.min(1000, r.cash))}</button><button id="half-${s}" data-do="trade" data-side="half" data-s="${s}" ${held ? '' : 'disabled'} aria-label="Sell half of ${name}">Sell half</button><button id="all-${s}" data-do="trade" data-side="all" data-s="${s}" ${held ? '' : 'disabled'} aria-label="Sell all ${name}">Sell all</button></div></article>`;
+          <div class="acts"><button id="buy-${s}" data-do="trade" data-side="buy" data-s="${s}" ${r.cash < 1 ? 'disabled' : ''} aria-label="Buy ${usd(Math.min(E.MARKET.lot, r.cash))} of ${name}">Buy ${usd(Math.min(E.MARKET.lot, r.cash))}</button><button id="half-${s}" data-do="trade" data-side="half" data-s="${s}" ${held ? '' : 'disabled'} aria-label="Sell half of ${name}">Sell half</button><button id="all-${s}" data-do="trade" data-side="all" data-s="${s}" ${held ? '' : 'disabled'} aria-label="Sell all ${name}">Sell all</button></div></article>`;
     }).join('')}</div></div>`, focus);
-}
-function trade(side, s) {
-    const m = deskMarket(), { t, trades } = state.desk, r = E.replay(m, trades, t), price = m.prices[s][t];
-    const shares = side === 'buy' ? Math.min(1000, r.cash) / price : r.shares[s] * (side === 'half' ? 0.5 : 1);
-    if (shares > 1e-9) trades.push({ t, s, side: side === 'buy' ? 'buy' : 'sell', shares });
 }
 const dispositionText = d => ({
     'never sold': ['You never sold', 'So there is no selling pattern to measure. In this market a share that kept falling was probably a weak one, and selling some of those would have helped on average.'],
@@ -231,7 +235,7 @@ const dispositionText = d => ({
 }[d.verdict]);
 const winLose = d => `<div class="bars"><div><span>Winners you sold</span>${bar(d.pgr)}<b class="num">${pct(d.pgr)}</b></div><div><span>Losers you sold</span>${bar(d.plr)}<b class="num">${pct(d.plr)}</b></div></div><p class="soft small" style="margin-top:12px">Out of every winner and loser you held on the dates you sold something, adapted from Odean (1998). The investors he studied sold 14.8% of winners and 9.8% of losers. That pools thousands of accounts, so don't compare yourself with it too closely.</p>`;
 function deskReport(m, r, focus) {
-    const y = E.yardsticks(m), typical = E.typicalYardsticks(), d = E.disposition(r.count), [title, text] = dispositionText(d), top = Math.max(r.value, y.hold, y.follow), next = nextStep();
+    const y = E.yardsticks(m), typical = E.TYPICAL, d = E.disposition(r.count), [title, text] = dispositionText(d), top = Math.max(r.value, y.hold, y.follow);
     const order = m.chances.map((c, s) => s).sort((a, b) => m.chances[b] - m.chances[a]);
     show(`<div class="wrap page"><h1>${title}</h1><p style="margin-top:14px;max-width:66ch">${text}</p>
       ${d.enough ? winLose(d) : ''}
@@ -240,7 +244,7 @@ function deskReport(m, r, focus) {
       <p class="soft small" style="margin-top:12px;max-width:72ch">"Following the evidence" moves everything into whichever share has risen most often so far. Holding one share is right on average only because you know this market's rules; with real money it is a risk few people should take. In a single market luck matters a lot. Across 2,000 simulated markets it averages ${usd(typical.follow)}, and never trading averages ${usd(typical.hold)}.</p></section>
       <section class="block"><h2>What each share really was</h2><div class="shares">${order.map(s => `<article class="share"><header><h3>${E.MARKET.names[s]}</h3><b>${pct(m.chances[s])} chance to rise</b></header>${spark(m.prices[s], null, `${E.MARKET.names[s]} price path`)}<p class="small">${r.shares[s] > 1e-9 ? `You ended with ${usd(r.shares[s] * m.prices[s].at(-1))} in it` : 'You ended with none'}</p></article>`).join('')}</div></section>
       <section class="block" style="max-width:70ch"><h2>What carries over to real markets</h2><p style="margin-top:10px">Not "buy whatever went up". In this game past rises were reliable evidence because the chances were fixed. Real shares come with no such promise. What carries over is that what you paid doesn't change what a share does next. Outside tax, it shouldn't decide what you sell.</p></section>
-      <p class="row" style="margin-top:28px"><a class="btn" href="#${next.id}">Next: ${esc(next.title)}</a><button class="btn quiet" data-do="desk-again">Play a different market</button></p>
+      ${nextRow('<button class="btn quiet" data-do="desk-again">Play a different market</button>')}
       <p class="soft small" style="margin-top:10px">Your report keeps your first result.</p></div>`, focus);
 }
 
@@ -252,28 +256,30 @@ function missList(traps) {   // one player's counts are too small for bars: "1 o
 function trapList(traps) {
     return `<div class="bars">${traps.map(({ id, n, chances }) => `<div><span><b>${esc(bias(id).name)}</b></span>${bar(n / chances)}<span class="num">${n} of ${plural(chances, 'case')}</span><span class="hint">${esc(bias(id).antidote)}</span></div>`).join('')}</div>`;
 }
-function certaintyBars(byLevel) {
-    return `<div class="bars">${Object.entries(byLevel).map(([n, [right, total]]) => `<div><span><b>${E.CERTAINTY[n].label}</b> <span class="soft">(${E.CERTAINTY[n].hint})</span></span>${bar(total ? right / total : 0, n === '3' ? 0.8 : n === '2' ? 0.67 : undefined)}<span class="num">${total ? `${right} of ${total}` : 'none'}</span></div>`).join('')}</div><p class="soft small" style="margin-top:12px">Bars show how often you were right. The upright mark is the lowest score that makes that level pay off.</p>`;
+function certaintyBars(byLevel, who = 'you') {
+    return `<div class="bars">${Object.entries(byLevel).map(([n, [right, total]]) => `<div><span><b>${E.CERTAINTY[n].label}</b> <span class="soft">(${E.CERTAINTY[n].hint})</span></span>${bar(total ? right / total : 0, n === '1' ? undefined : E.CERTAINTY[n].from)}<span class="num">${total ? `${right} of ${total}` : 'none'}</span></div>`).join('')}</div><p class="soft small" style="margin-top:12px">Bars show how often ${who} were right. The upright mark is the lowest score that makes that level pay off.</p>`;
 }
-const myResult = () => ({ name: state.name.trim(), className: state.className, answers: state.answers, cleared: state.cleared, before: state.submitted.A ? E.rangeScore(quiz.rangeTests.A, state.ranges) : null, after: state.submitted.B ? E.rangeScore(quiz.rangeTests.B, state.ranges) : null, desk: state.deskResult });
+// A desk opened before joining the class ran on another market. Results saved before this was tracked are told apart by the open desk.
+const ownMarket = () => (state.deskResult?.seed ?? state.desk?.seed.replace(/-extra-\d+$/, '')) === state.className;
+const myResult = () => ({ name: state.name.trim(), className: state.className, answers: state.answers, cleared: state.cleared, before: rangeResult('A'), after: rangeResult('B'), desk: state.deskResult && { ...state.deskResult, sameMarket: state.className ? ownMarket() : null }, id: state.id, savedAt: state.savedAt });
 const myCode = () => E.encodeResult(questions, myResult());
 // Players in a class see the hand-in form; everyone else can open it.
 const handIn = form => state.className ? `<section class="block stack"><h2>Hand in your results</h2>${form}</section><div class="folds"></div>`
     : `<div class="folds"></div><details class="fold"><summary>Taking this with a class? Hand in your results</summary><div class="stack">${form}</div></details>`;
 function report(focus) {
-    const { gain, loss } = state.instinct, up1 = nextStep(), next = up1.id === 'report' ? { id: 'review', text: `Try again: ${plural(missed().length, 'missed case')}` } : { id: up1.id, text: `Continue: ${up1.title}` };
+    const { gain, loss } = state.instinct, next = nextStep();
     const s = E.summarise(questions, state.answers), lvl = E.level(quiz.levels, s.points, s.done), up = quiz.levels[quiz.levels.indexOf(lvl) + 1];
-    const before = state.submitted.A ? E.rangeScore(quiz.rangeTests.A, state.ranges) : null, after = state.submitted.B ? E.rangeScore(quiz.rangeTests.B, state.ranges) : null;
+    const before = rangeResult('A'), after = rangeResult('B');
     const d = state.deskResult && E.disposition(state.deskResult.count), started = s.done || before !== null || d;
-    if (!started) return show(`<div class="wrap narrow page stack"><h1>Your report starts with your first round</h1><p>Finish any part of the training and you will see which biases catch you, whether you are as right as you are sure, and what your trades reveal.</p><p><a class="btn" href="#${nextStep().id}">Start: ${esc(nextStep().title)}</a></p></div>`, focus);
+    if (!started) return show(`<div class="wrap narrow page stack"><h1>Your report starts with your first round</h1><p>Finish any part of the training and you will see which biases catch you, whether you are as right as you are sure, and what your trades reveal.</p><p><a class="btn" href="#${next.id}">Start: ${esc(next.title)}</a></p></div>`, focus);
     show(`<div class="wrap page"><h1>${s.done ? esc(lvl.name) : 'Your report'}</h1>
-      ${s.done ? `<p style="margin-top:12px">${signed(s.points)} points from ${plural(s.done, 'case')}, first attempts only.${up ? ` ${up.name} starts at ${up.minimumScore}.` : ''} The most possible is ${questions.length * 3}.</p>
+      ${s.done ? `<p style="margin-top:12px">${signed(s.points)} points from ${plural(s.done, 'case')}, first attempts only.${up ? ` ${up.name} starts at ${up.minimumScore}.` : ''} The most possible is ${E.maxPoints(questions)}.</p>
       <div class="stats"><div><b class="num">${s.right} of ${s.done}</b><span>cases right</span></div><div><b class="num">${{ 'too few': 'Too early to say', 'in line': 'In line', 'too sure': 'Too sure', 'less sure': 'Not sure enough' }[s.calibration]}</b><span>${s.calibration === 'too few' ? 'your confidence against your results: needs 20 cases' : 'your confidence against your results'}</span></div>${before !== null ? `<div><b class="num">${before}${after !== null ? ` → ${after}` : ''} of 10</b><span>range test${after !== null ? 's, before and after' : ', aiming for 9'}</span></div>` : ''}</div>
-      ${E.remaining(questions, myResult()).done ? '<p><a class="btn" href="#certificate">Get your certificate</a></p>' : `<p><a class="btn" href="#${next.id}">${esc(next.text)}</a></p>`}
+      <p><a class="btn" href="#${next.id}">${next.id === 'certificate' ? 'Get your certificate' : `${next.verb}: ${esc(next.title)}`}</a></p>
       <section class="block"><h2>Are you right as often as you are sure?</h2>${certaintyBars(s.byLevel)}${s.calibration === 'less sure' ? '<p style="margin-top:12px">You were right more often than you claimed. That can be modesty, or it can be the −6 putting you off, which is loss aversion at work on you.</p>' : ''}</section>
       <section class="block"><h2>${s.traps.length ? 'Patterns in your missed cases' : 'No missed cases yet'}</h2>${s.traps.length ? TRAP_NOTE + missList(s.traps.slice(0, 5)) : '<p style="margin-top:10px">Every answer so far has been the best one.</p>'}${missed().length && next.id !== 'review' ? `<p style="margin-top:18px"><a class="btn quiet" href="#review">Try again: ${plural(missed().length, 'missed case')}</a></p>` : ''}</section>` : before !== null ? `<p style="margin-top:12px">Range test: ${before} of 10 inside your ranges, aiming for 9.</p>` : ''}
       ${d ? `<section class="block"><h2>${dispositionText(d)[0]}</h2>${d.enough ? winLose(d) : `<p style="margin-top:10px">${dispositionText(d)[1]}</p>`}<p style="margin-top:12px">You finished the trading desk with <b>${usd(state.deskResult.value)}</b>.</p></section>` : ''}
-      ${handIn(`<p>Add your name and send this code to your teacher. It holds your name, class and answers, and nothing else. If your teacher issues certificates, finish the training first and give your name as it should appear.</p>
+      ${handIn(`<p>Add your name and send this code to your teacher. It holds your name, class and answers, when you last played, and a random number that tells two students with the same name apart. If your teacher issues certificates, finish the training first and give your name as it should appear.</p>
         <div class="fields"><div><label for="name">Your name</label><input id="name" data-field="name" maxlength="80" autocomplete="off" value="${esc(state.name)}"></div><div><label for="class">Class (if you were given one)</label><input id="class" data-field="className" maxlength="30" autocomplete="off" value="${esc(state.className)}"></div></div>
         <p class="code" id="code">${esc(myCode())}</p><p><button class="btn quiet" data-do="copy-code">Copy code</button></p>`)}
       ${gain && loss ? `<details class="fold"><summary>Your opening choices</summary><div><h2>${opening()[0]}</h2>${opening()[1]}</div></details>` : ''}
@@ -284,29 +290,27 @@ function report(focus) {
 /* ---------- teacher ---------- */
 let roster = '', rosterIsSample = false;
 try { roster = sessionStorage.getItem('bfq-roster') || ''; } catch { /* fine without it */ }
-const median = list => { const a = [...list].sort((x, y) => x - y), h = a.length >> 1; return a.length ? (a.length % 2 ? a[h] : (a[h - 1] + a[h]) / 2) : null; };
-const classLink = c => (/claude/.test(location.hostname) ? PUBLIC_URL : location.origin + location.pathname) + '#class-' + slug(c);
+const classLink = c => (/claude/.test(location.hostname) ? PUBLIC_URL : location.origin + location.pathname) + '#class-' + encodeURIComponent(slug(c));
 function rosterRow(r) {
     const s = E.summarise(questions, r.answers), d = r.desk && E.disposition(r.desk.count);
-    return [r.name || 'No name', s.done, s.done ? pct(s.accuracy) : '–', s.done ? signed(s.points) : '–', s.done ? signed(Math.round(s.gap * 100)) : '–', r.before ?? '–', r.after ?? '–', d?.enough ? signed(Math.round(d.gap * 100)) : '–', r.desk ? usd(r.desk.value) : '–'];
+    return [r.name || 'No name', s.done, s.done ? pct(s.accuracy) : '–', s.done ? signed(s.points) : '–', s.done ? signed(Math.round(s.gap * 100)) : '–', r.before ?? '–', r.after ?? '–', d?.enough ? signed(Math.round(d.gap * 100)) : '–', r.desk ? usd(r.desk.value) + (r.desk.sameMarket === false ? ' (other market)' : '') : '–'];
 }
 const COLS = ['Student', 'Cases', 'Right', 'Points', 'Too sure by', 'Range test 1', 'Range test 2', 'Winners minus losers sold', 'Desk value'];
+// For spreadsheets: numbers it can add up, and names it can't mistake for a formula.
+const plainNumber = c => String(c).replace('−', '-').replace(/[+$,]/g, '');
+const plainText = c => String(c).replace(/\s+/g, ' ').trim().replace(/^(?=[=+\-@])/, "'");
 function classResults() {
     if (!roster.trim()) return '';
-    const { students, bad } = E.decodeResults(questions, roster);
+    const { students, bad, sameName } = E.decodeResults(questions, roster);
     const warn = bad.length ? `<p class="error">${plural(bad.length, 'code')} could not be read, probably because part was cut off. Ask for ${bad.length === 1 ? 'it' : 'them'} again: ${bad.map(esc).join(', ')}…</p>` : '';
+    const twins = sameName.length ? `<p class="note" style="margin-top:14px">More than one browser sent a code under the name ${sameName.map(n => `<b>${esc(n)}</b>`).join(', ')}. They are listed separately: check whether they are two students or one who used two devices.</p>` : '';
     if (!students.length) return warn || '<p class="error">No codes found. A code starts with BFQ2.</p>';
-    const all = students.map(r => E.summarise(questions, r.answers)), withCases = all.filter(s => s.done);
-    const traps = {}, levels = { 1: [0, 0], 2: [0, 0], 3: [0, 0] };
-    all.forEach(s => { for (const id in s.offered) { const x = traps[id] ??= [0, 0]; x[0] += s.offered[id][0]; x[1] += s.offered[id][1]; } for (const n in levels) { levels[n][0] += s.byLevel[n][0]; levels[n][1] += s.byLevel[n][1]; } });
-    const hard = questions.map(q => { const a = students.map(r => r.answers[q.id]).filter(Boolean); return { q, a, right: a.filter(x => x.option === q.correctAnswer).length / (a.length || 1) }; }).filter(x => x.a.length).sort((x, y) => x.right - y.right).slice(0, 5);
-    const gaps = students.map(r => r.desk && E.disposition(r.desk.count)).filter(d => d?.enough), b1 = students.map(r => r.before).filter(x => x !== null), b2 = students.map(r => r.after).filter(x => x !== null);
-    const right = withCases.reduce((n, s) => n + s.right, 0), done = withCases.reduce((n, s) => n + s.done, 0);
-    return `${warn}${rosterIsSample ? '<p class="note" style="margin-top:14px">These are made-up students, to show what a class looks like.</p>' : ''}
-      <div class="stats"><div><b class="num">${students.length}</b><span>students</span></div><div><b class="num">${done ? pct(right / done) : '–'}</b><span>of case answers right</span></div><div><b class="num">${b1.length ? median(b1) : '–'}${b2.length ? ` → ${median(b2)}` : ''}</b><span>range test median, out of 10</span></div><div><b class="num">${gaps.length ? `${gaps.filter(d => d.verdict === 'winners').length} of ${gaps.length}` : '–'}</b><span>clearly sold winners more readily than losers</span></div></div>
-      ${done ? `<section class="block"><h2>Were they right as often as they were sure?</h2>${certaintyBars(levels).replaceAll('you were right', 'they were right')}</section>
-      <section class="block"><h2>Patterns in the class's missed cases</h2><p class="soft">How often a wrong option written to match each bias was chosen, out of the times it was on offer. A guess counts too.</p>${trapList(E.rankTraps(traps).slice(0, 6))}</section>
-      <section class="block"><h2>Cases worth discussing</h2><p class="soft">The five with the fewest right answers.</p>${hard.map(({ q, a, right: share }) => `<details><summary><span>${pct(share)} right: ${esc(q.takeaway)}</span></summary><div><p>${esc(q.text).replace(/\n+/g, '<br>')}</p><div class="bars" style="color:var(--ink)">${E.optionOrder(q).map((o, i) => { const n = a.filter(x => x.option === o.id).length; return `<div><span>${'ABCD'[i]}. ${esc(o.text)}${o.id === q.correctAnswer ? ' <b class="up">(best)</b>' : ''}</span>${bar(n / a.length)}<span class="num">${pct(n / a.length)}</span></div>`; }).join('')}</div></div></details>`).join('')}</section>` : ''}
+    const c = E.summariseClass(questions, students);
+    return `${warn}${twins}${rosterIsSample ? '<p class="note" style="margin-top:14px">These are made-up students, to show what a class looks like.</p>' : ''}
+      <div class="stats"><div><b class="num">${students.length}</b><span>students</span></div><div><b class="num">${c.done ? pct(c.accuracy) : '–'}</b><span>of case answers right</span></div><div><b class="num">${c.before ?? '–'}${c.after !== null ? ` → ${c.after}` : ''}</b><span>range test median, out of 10</span></div><div><b class="num">${c.judged ? `${c.soldWinners} of ${c.judged}` : '–'}</b><span>clearly sold winners more readily than losers</span></div></div>
+      ${c.done ? `<section class="block"><h2>Were they right as often as they were sure?</h2>${certaintyBars(c.byLevel, 'they')}</section>
+      <section class="block"><h2>Patterns in the class's missed cases</h2><p class="soft">How often a wrong option written to match each bias was chosen, out of the times it was on offer. A guess counts too.</p>${trapList(c.traps.slice(0, 6))}</section>
+      <section class="block"><h2>Cases worth discussing</h2><p class="soft">The five with the fewest right answers.</p>${c.hardest.map(({ q, answers: a, share }) => `<details><summary><span>${pct(share)} right: ${esc(q.takeaway)}</span></summary><div><p>${esc(q.text).replace(/\n+/g, '<br>')}</p><div class="bars" style="color:var(--ink)">${E.optionOrder(q).map((o, i) => { const n = a.filter(x => x.option === o.id).length; return `<div><span>${'ABCD'[i]}. ${esc(o.text)}${o.id === q.correctAnswer ? ' <b class="up">(best)</b>' : ''}</span>${bar(n / a.length)}<span class="num">${pct(n / a.length)}</span></div>`; }).join('')}</div></div></details>`).join('')}</section>` : ''}
       <section class="block"><h2>Students</h2><div class="scroll" tabindex="0" role="region" aria-label="Student results"><table><thead><tr>${COLS.map(c => `<th scope="col">${c}</th>`).join('')}</tr></thead><tbody>${students.map(r => `<tr>${rosterRow(r).map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
       <p class="soft small" style="margin-top:12px">"Too sure by" is how many percentage points results fell short of the confidence claimed (0 means in line, a minus sign means better than claimed). "Winners minus losers sold" is in percentage points too. For one student, differences below about 15 points are often luck. A dash means too little to go on.</p>
       <p style="margin-top:14px"><button class="btn quiet" data-do="copy-table">Copy table for a spreadsheet</button></p></section>
@@ -333,10 +337,10 @@ function teacher(focus) {
         <h2 style="margin-top:28px">Before you grade it</h2><p>Codes catch accidental damage, not cheating: a determined student could forge one or replay in a new browser. Use this for participation and discussion, not for exam marks.</p></section></div>`, focus);
 }
 function sampleClass() {
-    const random = E.rng(7), names = ['Student 1', 'Student 2', 'Student 3', 'Student 4', 'Student 5', 'Student 6', 'Student 7', 'Student 8', 'Student 9', 'Student 10', 'Student 11', 'Student 12'], m = E.makeMarket('sample'), n = E.MARKET.quarters;
+    const random = E.rng(7), names = Array.from({ length: 12 }, (_, i) => `Student ${i + 1}`), m = E.makeMarket('sample'), n = E.MARKET.quarters;
     return names.map(name => {
         const skill = 0.45 + random() * 0.4, answers = {};
-        questions.forEach(q => { const ok = random() < skill; answers[q.id] = { option: ok ? q.correctAnswer : ['b', 'c', 'd'][Math.floor(random() * random() * 3)], certainty: random() < 0.45 ? 3 : random() < 0.6 ? 2 : 1 }; });
+        questions.forEach(q => { const ok = random() < skill; answers[q.id] = { option: ok ? q.correctAnswer : q.options.filter(o => o.id !== q.correctAnswer)[Math.floor(random() * random() * 3)].id, certainty: random() < 0.45 ? 3 : random() < 0.6 ? 2 : 1 }; });
         const trades = [], fond = random() * 0.7;
         for (let t = 1; t < n; t++) { const r = E.replay(m, trades, t); r.shares.forEach((h, s) => { if (h > 0.01 && random() < (m.prices[s][t] > r.cost[s] ? 0.05 + fond * 0.35 : 0.12)) trades.push({ t, s, side: 'sell', shares: h / 2 }); }); }
         const end = E.replay(m, trades, n);
@@ -351,7 +355,7 @@ const shareable = () => { try { return navigator.canShare?.({ files: [new File([
 const imageBox = id => `<div class="cert" id="${id}"></div>`;
 const shapePicker = () => `<div class="row" role="group" aria-label="Image shape">${Object.entries(C.SHAPES).map(([id, s]) => `<button class="btn quiet" data-do="shape" data-shape="${id}" id="shape-${id}" aria-pressed="${shape === id}">${s.label} <span class="soft small">${s.hint}</span></button>`).join('')}</div>`;
 function certificate(focus) {
-    const left = E.remaining(questions, myResult());
+    const left = remaining();
     if (!left.done) {
         const todo = [
             left.before && ['before', 'Take the first range test'], left.open && ['home', `Answer ${plural(left.open, 'more case')}`],
@@ -374,6 +378,7 @@ function certificate(focus) {
 }
 const mine = () => ({ name: state.name.trim(), date: state.completedOn });
 function paint() { clearTimeout(timer); timer = setTimeout(paintNow, 120); }
+const dataUrl = blob => new Promise((ok, fail) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = fail; r.readAsDataURL(blob); });
 async function paintNow() {
     const teaching = !!document.getElementById('issue-image'), box = document.getElementById(teaching ? 'issue-image' : 'cert-image');
     if (!box) return;
@@ -382,8 +387,9 @@ async function paintNow() {
     preview = null; button.disabled = true;
     if (need) { box.innerHTML = `<p class="soft">${need}</p>`; return; }
     const canvas = await C.draw(cert, as), blob = await C.toBlob(canvas);
-    if (ticket !== drawing || !box.isConnected) return;   // something newer is on its way
-    const img = new Image(); img.alt = `Certificate for ${cert.name}`; img.width = canvas.width / 2; img.height = canvas.height / 2; img.src = canvas.toDataURL('image/png');
+    // Something newer may be on its way: checked below, once the last slow step is over.
+    const img = new Image(); img.alt = `Certificate for ${cert.name}`; img.width = canvas.width / 2; img.height = canvas.height / 2; img.src = await dataUrl(blob);
+    if (ticket !== drawing || !box.isConnected) return;
     box.replaceChildren(img); preview = { blob, file: C.fileName(cert, as) }; button.disabled = false;
 }
 async function download({ blob, file }) {
@@ -396,10 +402,11 @@ async function attempt(button, work) {   // run a slow action and say on the but
     try { await work(button); button.textContent = label; } catch (e) { if (e?.name !== 'AbortError') { button.textContent = 'That did not work. Press and hold the image to save it'; setTimeout(() => { button.textContent = label; }, 5000); } }
     button.disabled = false;
 }
-let earned = [], certNames = {}, issueDate = '';
-const issued = i => ({ name: (certNames[i] ?? earned[i]?.name ?? '').trim(), issuer: state.issuer.trim(), course: state.course.trim(), date: issueDate });
+let earned = [], chosen = '', certNames = {}   // chosen and certNames go by student, so they survive a new code being pasted
+let issueDate = '';
+const issued = i => ({ name: (certNames[earned[i]?.key] ?? earned[i]?.name ?? '').trim(), issuer: state.issuer.trim(), course: state.course.trim(), date: issueDate });
 function issueView(students) {
-    earned = students.filter(r => r.name.trim() && E.remaining(questions, r).done); certNames = {}; issuing = 0; issueDate ||= today();
+    earned = students.filter(r => r.name.trim() && E.remaining(questions, r).done); issuing = Math.max(0, earned.findIndex(r => r.key === chosen)); issueDate ||= today();
     const waiting = students.length - earned.length;
     const intro = `<h2>Issue certificates</h2><p style="max-width:70ch">For students who gave a name, finished every part and got each missed case right on a later try. Check that each one really did the work: your name is what gives the certificate value.</p>`;
     if (!earned.length) return `<section class="block stack">${intro}<p class="note">No student here has finished yet. When they do, ask them for a new code.</p></section>`;
@@ -408,8 +415,8 @@ function issueView(students) {
       <div class="fields"><div><label for="issuer">Issued by</label><input id="issuer" data-field="issuer" maxlength="80" autocomplete="off" placeholder="Your name, or your school if it agrees" value="${esc(state.issuer)}"></div>
         <div><label for="course">Course (optional)</label><input id="course" data-field="course" maxlength="60" autocomplete="off" value="${esc(state.course)}"></div>
         <div><label for="issue-date">Date</label><input id="issue-date" type="date" value="${issueDate}"></div></div>
-      <div class="fields"><div><label for="issue-who">Student</label><select id="issue-who">${earned.map((r, i) => `<option value="${i}">${esc(r.name)}</option>`).join('')}</select></div>
-        <div><label for="issue-name">Name on the certificate</label><input id="issue-name" maxlength="80" autocomplete="off" value="${esc(earned[0].name)}"></div></div>
+      <div class="fields"><div><label for="issue-who">Student</label><select id="issue-who">${earned.map((r, i) => `<option value="${i}" ${i === issuing ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select></div>
+        <div><label for="issue-name">Name on the certificate</label><input id="issue-name" maxlength="80" autocomplete="off" value="${esc(issued(issuing).name)}"></div></div>
       ${imageBox('issue-image')}
       <p class="row"><button class="btn" data-do="cert-save" id="issue-save" disabled>Download this one</button><button class="btn quiet" data-do="issue-all" id="issue-all">Download all ${earned.length}</button><button class="btn quiet" data-do="issue-link">Copy LinkedIn link for students</button></p>
       <p class="soft small" style="max-width:72ch">${waiting ? `${plural(waiting, 'student')} not listed: unfinished, or no name given. ` : ''}Send each student their image with the LinkedIn link, which opens LinkedIn's certification form with your details filled in. Your browser may ask before saving several files. Nobody can check these certificates online, so keep your own list of who received one.</p></section>`;
@@ -417,16 +424,16 @@ function issueView(students) {
 
 /* ---------- routing and events ---------- */
 function route(focus = true) {
-    const h = decodeURIComponent(location.hash.slice(1));
-    if (!state.completedOn && E.remaining(questions, myResult()).done) { state.completedOn = today(); save(); }
-    if (h === 'main') return;
-    if (h.startsWith('class-')) { state.className = slug(h.slice(6)); save(); history.replaceState(null, '', '#home'); return home(focus); }
+    let h = ''; try { h = decodeURIComponent(location.hash.slice(1)); } catch { /* a damaged link opens the home screen */ }
+    if (!state.completedOn && remaining().done) { state.completedOn = today(); save(); }
+    if (h.startsWith('class-')) { state.className = slug(h.slice(6)); if (state.desk && !state.desk.t && !state.desk.trades.length) state.desk = null; save(); history.replaceState(null, '', '#home'); return home(focus); }
     if (h.startsWith('round-')) return round(+h.slice(6), focus);
     ({ before: () => ranges('A', focus), after: () => ranges('B', focus), desk: () => desk(focus), review: () => review(focus), report: () => report(focus), teacher: () => teacher(focus), certificate: () => certificate(focus) }[h] || (() => home(focus)))();
 }
 const redraw = id => { route(false); (id && document.getElementById(id) && !document.getElementById(id).disabled ? document.getElementById(id) : null)?.focus({ preventScroll: true }); };
 const settle = () => { save(); route(false); const r = document.getElementById('result'); r.scrollIntoView({ block: 'start' }); r.focus({ preventScroll: true }); };
 
+const openDesk = (suffix = '') => { state.desk = { seed: (state.className || randomId()) + suffix, t: 0, trades: [] }; save(); desk(true); };
 const actions = {
     instinct: el => { state.instinct[el.dataset.side] = el.dataset.pick; save(); home(true); },
     'skip-instinct': () => { state.instinct.skipped = true; save(); home(true); },
@@ -443,14 +450,14 @@ const actions = {
     },
     check: () => { const q = questions.find(x => x.id === reviewId); shown = q.id; if (pick === q.correctAnswer) state.cleared[q.id] = true; settle(); },
     next: () => { if (reviewId === shown) { const left = missed(); reviewId = left[(left.findIndex(q => q.id === shown) + 1) % left.length]?.id ?? null; } shown = pick = null; route(); },
-    'desk-start': () => { state.desk = { seed: state.className || Math.random().toString(36).slice(2, 10), t: 0, trades: [] }; save(); desk(true); },
-    'desk-again': () => { state.markets++; state.desk = { seed: `${state.className || Math.random().toString(36).slice(2, 10)}-extra-${state.markets}`, t: 0, trades: [] }; save(); desk(true); },
-    trade: el => { trade(el.dataset.side, +el.dataset.s); save(); redraw(el.id); },
+    'desk-start': () => openDesk(),
+    'desk-again': () => openDesk(`-extra-${++state.markets}`),
+    trade: el => { const o = E.order(deskMarket(), state.desk.trades, state.desk.t, +el.dataset.s, el.dataset.side); if (o) state.desk.trades.push(o); save(); redraw(el.id); },
     undo: () => { state.desk.trades.pop(); save(); redraw('undo'); },
     advance: () => {
         state.desk.t++;
         const done = state.desk.t >= E.MARKET.quarters;
-        if (done && !state.deskResult) { const r = E.replay(deskMarket(), state.desk.trades, state.desk.t); state.deskResult = { value: Math.round(r.value), count: r.count }; }
+        if (done && !state.deskResult) { const r = E.replay(deskMarket(), state.desk.trades, state.desk.t); state.deskResult = { seed: state.desk.seed, value: Math.round(r.value), count: r.count }; }
         save(); done ? desk(true) : redraw('advance');
     },
     shape: el => { shape = el.dataset.shape; main.querySelectorAll('[data-do=shape]').forEach(b => b.setAttribute('aria-pressed', b === el)); paint(); },
@@ -469,20 +476,24 @@ const actions = {
     'issue-link': el => state.issuer.trim() && issueDate ? copy(C.linkedIn({ issuer: state.issuer.trim(), date: issueDate }, PUBLIC_URL), el) : document.getElementById('issuer').focus(),
     'copy-code': el => copy(myCode(), el),
     'copy-link': el => copy(document.getElementById('class-link').textContent, el),
-    'copy-table': el => copy([COLS, ...E.decodeResults(questions, roster).students.map(rosterRow)].map(r => r.map(c => String(c).replace(/[\t\r\n]/g, ' ').replace(/^(?=[=@])/, "'")).join('\t')).join('\n'), el),
+    'copy-table': el => copy([COLS, ...E.decodeResults(questions, roster).students.map(r => rosterRow(r).map((c, i) => (i ? plainNumber(c) : plainText(c))))].map(r => r.join('\t')).join('\n'), el),
     sample: () => { roster = sampleClass(); rosterIsSample = true; document.getElementById('roster').value = ''; const box = document.getElementById('class-results'); box.innerHTML = classResults(); box.scrollIntoView(); },
     'reset-ask': () => { document.getElementById('reset-box').innerHTML = '<p>This clears all your answers in this browser. There is no undo.</p><p class="row" style="margin-top:12px"><button class="btn" data-do="reset">Clear everything</button><button class="btn quiet" data-do="reset-no">Keep my progress</button></p>'; },
     'reset-no': () => redraw(),
     reset: () => { const { className } = state; state = { ...fresh(), className }; pick = shown = reviewId = null; save(); location.hash = '#home'; }
 };
-document.addEventListener('click', e => { const el = e.target.closest('button[data-do]'); if (el && !el.disabled) actions[el.dataset.do]?.(el); });
+// These redraw the page, so the second half of a double click would land on whatever comes next.
+let lastOnce = 0;
+const ONCE = new Set(['instinct', 'answer', 'next', 'advance']);
+document.querySelector('.skip').addEventListener('click', e => { e.preventDefault(); main.focus(); });   // the hash belongs to the router
+document.addEventListener('click', e => { const el = e.target.closest('button[data-do]'); if (!el || el.disabled) return; if (ONCE.has(el.dataset.do)) { if (e.detail > 1 && e.timeStamp - lastOnce < 350) return; lastOnce = e.timeStamp; } actions[el.dataset.do]?.(el); });
 document.addEventListener('submit', e => { e.preventDefault(); if (e.target.dataset.do === 'ranges') submitRanges(e.target.dataset.set); });
 document.addEventListener('input', e => {
     const el = e.target, range = el.id.match(/^([ab]\d+)-(lo|hi)$/);
     if (range) { const pair = state.ranges[range[1]] || ['', '']; pair[range[2] === 'lo' ? 0 : 1] = el.value; state.ranges[range[1]] = pair; save(); }
     else if (el.dataset.field) { state[el.dataset.field] = el.dataset.field === 'className' ? slug(el.value) : el.value; save(); const code = document.getElementById('code'); if (code) code.textContent = myCode(); paint(); }
-    else if (el.id === 'issue-who') { issuing = +el.value; document.getElementById('issue-name').value = certNames[issuing] ?? earned[issuing].name; paint(); }
-    else if (el.id === 'issue-name') { certNames[issuing] = el.value; paint(); }
+    else if (el.id === 'issue-who') { issuing = +el.value; chosen = earned[issuing].key; document.getElementById('issue-name').value = issued(issuing).name; paint(); }
+    else if (el.id === 'issue-name') { chosen = earned[issuing].key; certNames[chosen] = el.value; paint(); }
     else if (el.id === 'issue-date') { issueDate = el.value; paint(); }
     else if (el.id === 'new-class') { const s = slug(el.value), link = document.getElementById('class-link'); link.hidden = !s; link.textContent = s ? classLink(s) : ''; document.getElementById('copy-link').disabled = !s; }
     else if (el.id === 'roster') { roster = el.value; rosterIsSample = false; try { sessionStorage.setItem('bfq-roster', roster); } catch { /* fine without it */ } document.getElementById('class-results').innerHTML = classResults(); }
@@ -492,14 +503,16 @@ document.getElementById('theme').addEventListener('click', () => {
     root.dataset.theme = dark ? 'light' : 'dark';
     try { localStorage.setItem('bfq-theme', root.dataset.theme); } catch { /* fine without it */ }
 });
+// Another tab has saved: take its progress, or this tab's next save would wipe it.
+addEventListener('storage', e => { if (e.key !== KEY) return; load(); pick = shown = reviewId = null; if (location.hash !== '#teacher') route(false); });
 addEventListener('hashchange', () => { pick = shown = reviewId = null; route(); });
 
 try {
-    const response = await fetch('financial_education_game.json?v=5');
+    const response = await fetch('financial_education_game.json?v=6');
     if (!response.ok) throw new Error('HTTP ' + response.status);
     quiz = await response.json();
     questions = quiz.modules.flatMap(m => m.questions);
-    try { state = { ...fresh(), ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { /* unreadable save: start clean */ }
+    load();
     route(false);
 } catch (error) {
     console.error(error);

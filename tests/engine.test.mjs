@@ -98,6 +98,7 @@ test('hidden chances show up in the simulated prices', () => {
 });
 test('in this market, following the evidence beats doing nothing on average', () => {
     const y = E.typicalYardsticks(); assert.ok(y.follow > y.hold * 1.05, JSON.stringify(y));
+    for (const k of ['hold', 'follow']) assert.ok(Math.abs(y[k] - E.TYPICAL[k]) < 0.01, `update TYPICAL.${k} to ${y[k]}`);
 });
 test('trades conserve money and average cost is right', () => {
     const m = E.makeMarket('a'), p = m.prices[0][3];
@@ -109,7 +110,7 @@ test('trades conserve money and average cost is right', () => {
 test('the disposition measure follows Odean, and never judges on thin evidence', () => {
     const m = { prices: [[100, 110, 120], [100, 110, 90], [100, 90, 80], [100, 90, 100]] };
     const c = E.replay(m, [{ t: 1, s: 0, side: 'sell', shares: 5 }], 1).count;
-    assert.deepEqual(c, { gainsSold: 1, gainsKept: 1, lossesSold: 0, lossesKept: 2 });
+    assert.deepEqual(c, { gainsSold: 1, gainsKept: 1, lossesSold: 0, lossesKept: 2, sales: 1 });
     // No sale on a date means nothing is counted for that date.
     assert.deepEqual(E.replay(m, [{ t: 1, s: 0, side: 'sell', shares: 5 }], 2).count, c);
     assert.equal(E.disposition(c).enough, false);
@@ -119,11 +120,11 @@ test('the disposition measure follows Odean, and never judges on thin evidence',
     const d = E.disposition({ gainsSold: 6, gainsKept: 4, lossesSold: 2, lossesKept: 8 });
     assert.ok(Math.abs(d.gap - 0.4) < 1e-9);
 });
-const sample = (name, option) => ({ name, className: 'fin301', cleared: {}, before: 4, after: 8, answers: { [questions[0].id]: { option, certainty: 2 } }, desk: { value: 10500, count: { gainsSold: 3, gainsKept: 4, lossesSold: 1, lossesKept: 6 } } });
+const sample = (name, option) => ({ name, className: 'fin301', cleared: {}, before: 4, after: 8, answers: { [questions[0].id]: { option, certainty: 2 } }, desk: { value: 10500, count: { gainsSold: 3, gainsKept: 4, lossesSold: 1, lossesKept: 6, sales: 4 }, sameMarket: true }, id: 'abc', savedAt: 100 });
 test('result codes survive a round trip, line wrapping, surrounding text and non-Latin names', () => {
     const code = E.encodeResult(questions, sample('สมชาย Ng', 'a'));
     const wrapped = 'Hi, my code is ' + code.replace(/(.{40})/g, '$1\r\n> ') + '\nThanks!';
-    for (const text of [code, wrapped]) { const { students, bad } = E.decodeResults(questions, text); assert.equal(bad.length, 0); assert.deepEqual(students[0], sample('สมชาย Ng', 'a')); }
+    for (const text of [code, wrapped]) { const { students, bad } = E.decodeResults(questions, text); assert.equal(bad.length, 0); assert.deepEqual(students[0], { ...sample('สมชาย Ng', 'a'), key: 'abc สมชาย ng' }); }
 });
 test('a certificate needs every part done and every miss corrected, whatever the score', () => {
     const wrong = q => q.options.find(o => o.id !== q.correctAnswer).id;
@@ -140,6 +141,36 @@ test('damaged codes are reported, and handing in twice counts once', () => {
     const one = E.encodeResult(questions, sample('Ann', 'a')), two = E.encodeResult(questions, sample('ann ', 'b'));
     const r = E.decodeResults(questions, [one, two, one.replace('BFQ2.W', 'BFQ2.X'), 'BFQ2.nonsense'].join('\n'));
     assert.equal(r.students.length, 1); assert.equal(r.students[0].answers[questions[0].id].option, 'b'); assert.equal(r.bad.length, 2);
+});
+test('the latest save wins in any order, and students who share a name are kept apart', () => {
+    const code = (id, savedAt, option) => E.encodeResult(questions, { ...sample('Ann', option), id, savedAt });
+    const r = E.decodeResults(questions, [code('x', 200, 'b'), code('x', 100, 'a'), code('y', 50, 'c')].join('\n'));
+    assert.deepEqual(r.students.map(s => s.answers[questions[0].id].option), ['b', 'c']); assert.deepEqual(r.sameName, ['Ann']);
+});
+test('typed numbers: thousands, decimal commas, and nothing guessed', () => {
+    for (const [text, n] of [['1,000', 1000], ['12,345.6', 12345.6], ['7,5', 7.5], ['9.1', 9.1], ['$ 20', 20], ['−3%', -3], ['', null], ['1,2,3', null], ['1.000,5', null], ['abc', null]]) assert.equal(E.parseNumber(text), n, text);
+});
+test('a sale that cannot be classified still counts as selling', () => {
+    const m = E.makeMarket('x'), r = E.replay(m, [0, 1, 2, 3, 4].map(s => ({ t: 0, s, side: 'sell', shares: 10 })), 16);
+    assert.equal(E.disposition(r.count).verdict, 'too few'); assert.equal(E.disposition(E.replay(m, [], 16).count).verdict, 'never sold');
+});
+test('desk buttons buy one lot or the cash left, sell half, sell all, or do nothing', () => {
+    const m = { prices: [[100, 200], [100, 50]] }, o = (trades, kind) => E.order(m, trades, 1, 0, kind);
+    assert.deepEqual(o([], 'buy'), { t: 1, s: 0, side: 'buy', shares: 5 }); assert.equal(o([], 'half').shares, 5); assert.equal(o([], 'all').shares, 10);
+    const spent = { t: 0, s: 1, side: 'buy', shares: 36 };
+    assert.equal(o([spent], 'buy').shares, 2, '$400 left'); assert.equal(o([{ ...spent, shares: 40 }], 'buy'), null);
+    assert.equal(o([{ t: 1, s: 0, side: 'sell', shares: 10 }], 'all'), null);
+});
+test('class totals add up', () => {
+    const [q, q2] = questions, r = (option, before, gainsSold) => ({ answers: { [q.id]: { option, certainty: 3 }, [q2.id]: { option: q2.correctAnswer, certainty: 1 } }, before, after: null, desk: { count: { gainsSold, gainsKept: 10 - gainsSold, lossesSold: 1, lossesKept: 9 } } });
+    const wrong = q.options.find(o => o.id !== q.correctAnswer).id, c = E.summariseClass(questions, [r(q.correctAnswer, 3, 9), r(wrong, 6, 1), r(wrong, null, 1)]);
+    assert.equal(c.done, 6); assert.equal(c.accuracy, 4 / 6); assert.deepEqual(c.byLevel, { 1: [3, 3], 2: [0, 0], 3: [1, 3] });
+    assert.equal(c.hardest[0].q.id, q.id); assert.equal(c.hardest[0].share, 1 / 3); assert.equal(c.before, 4.5); assert.equal(c.after, null);
+    assert.equal(c.judged, 3); assert.equal(c.soldWinners, 1); assert.equal(E.summariseClass(questions, []).accuracy, null);
+});
+test('every file asks for the same version, or a browser mixes old files with new', () => {
+    const found = ['index.html', 'app.js', 'certificate.js'].flatMap(f => readFileSync(new URL('../' + f, import.meta.url), 'utf8').match(/\?v=\d+/g));
+    assert.equal(new Set(found).size, 1, found.join());
 });
 test('every case ends with its question, which the page shows in bold', () => {
     for (const q of questions) { const parts = q.text.split('\n\n'); assert.ok(parts.length > 1 && parts.at(-1).length <= 110, q.id); }

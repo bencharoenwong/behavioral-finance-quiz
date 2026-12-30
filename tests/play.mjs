@@ -81,9 +81,9 @@ const [a, b] = await Promise.all([
 ]);
 const t = await open(1200, 850, 'light');
 await t.goto(url + '#teacher'); await t.fill('#new-class', 'FIN 301 (Spring)'); assert.match(await t.locator('#class-link').textContent(), /#class-fin-301-spring$/);
-await t.fill('#roster', `Dear teacher, ${a} thanks\n${b.replace('Ann', 'Ann')}\nBFQ2.broken.0000000`);
+await t.fill('#roster', `Dear teacher, ${a} thanks\n${b}\nBFQ2.broken.0000000`);
 await t.getByText('1 code could not be read').waitFor();
-assert.equal(await t.locator('tbody tr').count(), 1); assert.equal(await t.locator('tbody b').count(), 0, 'names are text, not markup');
+assert.equal(await t.locator('tbody tr').count(), 2, 'one name in two browsers stays two students'); await t.getByText('More than one browser').waitFor(); assert.equal(await t.locator('tbody b').count(), 0, 'names are text, not markup');
 await t.fill('#issuer', 'Prof. Sample'); await t.fill('#issue-name', 'Ann'); await t.locator('.cert img').waitFor();
 const all = await Promise.all([t.waitForEvent('download'), t.click('#issue-all')]); assert.equal(all[0].suggestedFilename(), '01-Ann-behavioral-finance.png'); if (shots) await all[0].saveAs(`${shots}/issued.png`);
 await t.getByRole('button', { name: 'Show a sample class' }).click(); assert.equal(await t.locator('tbody tr').count(), 12); await t.locator('.cert img').waitFor(); await look(t, 'teacher');

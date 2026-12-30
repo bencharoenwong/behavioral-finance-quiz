@@ -44,7 +44,7 @@ There is no build step and nothing to install.
 | `engine.js` | Scoring, market simulation and result codes, with no page code |
 | `certificate.js` | Draws the certificate images and builds the LinkedIn link |
 | `app.js`, `index.html`, `styles.css` | The interface |
-| `tests/` | `engine.test.mjs` checks the rules and the content; `play.mjs` plays the whole game in a browser |
+| `tests/` | `engine.test.mjs` checks the rules and the content; `play.mjs` plays the whole game in a browser; `edge.mjs` repeats faults found in review, such as two open tabs |
 | `docs/THEORY.md` | The research behind each part, and its limits |
 | `docs/AUDIT.md` | What was wrong with the first version and what changed |
 | `docs/archive/` | Earlier planning notes |
@@ -52,6 +52,7 @@ There is no build step and nothing to install.
 ```bash
 node --test tests/*.test.mjs                 # about a second
 node tests/play.mjs http://localhost:8000/   # needs Playwright
+node tests/edge.mjs http://localhost:8000/
 ```
 
 ## Change the content

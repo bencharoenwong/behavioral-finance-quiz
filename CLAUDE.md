@@ -19,9 +19,10 @@ A static web game that trains people to notice behavioral biases in investing. P
 ```bash
 node --test tests/*.test.mjs
 python3 -m http.server 8123 & node tests/play.mjs http://localhost:8123/ /tmp
+node tests/edge.mjs http://localhost:8123/
 ```
 
-Raise `?v=` in `index.html`, `app.js` and `certificate.js` when shipped files change.
+Raise every `?v=` (a test checks they match) in `index.html`, `app.js` and `certificate.js` when shipped files change.
 
 ## Content rules
 
@@ -43,6 +44,7 @@ Raise `?v=` in `index.html`, `app.js` and `certificate.js` when shipped files ch
 ## Interface rules
 
 - Every screen has one main button, and it is the next useful step. Other actions are `quiet` buttons or links
+- That step comes from `nextStep()` in `app.js`: use it, don't work it out again on one screen
 - The home screen shows where the player is and what comes next. Show the opening result once, then keep it in the report
 - Say things once. Put reference material (field guide, opening result, hand-in form outside a class) in a closed `details`
 - In a case, the question itself is the last paragraph of `text`, after a blank line, and is shown in bold
