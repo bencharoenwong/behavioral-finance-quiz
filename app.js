@@ -593,9 +593,10 @@ const actions = {
 };
 // These redraw the page, so the second half of a double click would land on whatever comes next.
 let lastOnce = 0;
+// The coin is flipped 40 times in one spot, so its guard is shorter: quick clicks count, a double click doesn't.
 const ONCE = new Set(['instinct', 'answer', 'next', 'advance', 'coin-start', 'coin-again', 'flip']);
 document.querySelector('.skip').addEventListener('click', e => { e.preventDefault(); main.focus(); });   // the hash belongs to the router
-document.addEventListener('click', e => { const el = e.target.closest('button[data-do]'); if (!el || el.disabled) return; if (ONCE.has(el.dataset.do)) { if (e.detail > 1 && e.timeStamp - lastOnce < 350) return; lastOnce = e.timeStamp; } actions[el.dataset.do]?.(el, e); });
+document.addEventListener('click', e => { const el = e.target.closest('button[data-do]'); if (!el || el.disabled) return; if (ONCE.has(el.dataset.do)) { if (e.detail > 1 && e.timeStamp - lastOnce < (el.id === 'flip' ? 200 : 350)) return; lastOnce = e.timeStamp; } actions[el.dataset.do]?.(el, e); });
 document.addEventListener('submit', e => { e.preventDefault(); if (e.target.dataset.do === 'ranges') submitRanges(e.target.dataset.set); });
 document.addEventListener('input', e => {
     const el = e.target, range = el.id.match(/^([ab]\d+)-(lo|hi)$/);
